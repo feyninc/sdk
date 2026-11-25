@@ -17,8 +17,8 @@ Write your own loop. Clients are the `tinker` SDK's own, so tinker-cookbook code
 ```python
 import feyn.tune as tune
 
-with tune.ServiceClient(budget_usd=10) as svc:          # stops the box on exit
-    tc = svc.create_lora_training_client("Qwen/Qwen3.5-9B", rank=32)   # boots a box, ~5-12 min
+with tune.ServiceClient(budget_usd=10) as svc:  # stops the box on exit
+    tc = svc.create_lora_training_client("Qwen/Qwen3.5-9B", rank=32)  # boots a box, ~5-12 min
     tc.forward_backward(batch, loss_fn="cross_entropy").result()
     tc.optim_step(tune.AdamParams(learning_rate=1e-4)).result()
     path = tc.save_weights_for_sampler(name="final").result().path
@@ -29,7 +29,7 @@ Or use a built-in recipe:
 ```python
 from feyn.tune.recipes import SFTConfig, load_conversations, split_heldout, train_sft
 
-rows, _ = load_conversations("chats.jsonl")             # {"messages": [...]} per line
+rows, _ = load_conversations("chats.jsonl")  # {"messages": [...]} per line
 train, held = split_heldout(rows, fraction=0.03)
 with tune.ServiceClient(budget_usd=10) as svc:
     tc = svc.create_lora_training_client("Qwen/Qwen3.5-9B")
@@ -40,8 +40,11 @@ Or hand the whole job to Feyn (the box runs the same recipe and stops itself):
 
 ```python
 api = tune.Client()
-run = api.create_run("Qwen/Qwen3.5-9B", budget_usd=5,
-                     job={"recipe": "sft", "dataset_url": "https://.../chats.jsonl", "max_train_seconds": 1200})
+run = api.create_run(
+    "Qwen/Qwen3.5-9B",
+    budget_usd=5,
+    job={"recipe": "sft", "dataset_url": "https://.../chats.jsonl", "max_train_seconds": 1200},
+)
 run.wait()
 for event in run.metrics():
     print(event)
