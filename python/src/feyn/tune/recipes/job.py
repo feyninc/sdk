@@ -1,9 +1,8 @@
 """Managed job entry point, run on the training box by the Feyn worker.
 
-FEYN_JOB=<base64 JSON spec> FEYN_TINKER_URL=http://127.0.0.1:8000 python -m feyn.tune.recipes.job
+FEYN_JOB=<JSON spec> FEYN_TINKER_URL=http://127.0.0.1:8000 python -m feyn.tune.recipes.job
 """
 
-import base64
 import json
 import os
 import time
@@ -36,7 +35,7 @@ def main() -> None:
 
     from feyn.tune.recipes import SFTConfig, load_conversations, split_heldout, train_sft
 
-    spec = json.loads(base64.b64decode(os.environ["FEYN_JOB"]))
+    spec = json.loads(os.environ["FEYN_JOB"])
     base_model = os.environ["FEYN_BASE_MODEL"]
     rank = int(os.environ.get("FEYN_LORA_RANK", "32"))
     metrics = (HOME / "metrics.jsonl").open("a")
