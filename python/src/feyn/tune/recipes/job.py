@@ -21,6 +21,7 @@ SFT_FIELDS = (
     "train_on",
     "eval_every",
     "samples",
+    "renderer",
 )
 
 

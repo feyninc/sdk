@@ -79,6 +79,13 @@ class Run:
                 return
             after = page["next"]
 
+    def log_metrics(self, events: list[dict[str, Any]]) -> int:
+        """Report metric events for this run; they show up in `metrics()` and the API."""
+        page = self._api._http.request(
+            "POST", f"/v1/tune/runs/{self.id}/metrics", json={"items": list(events)}
+        )
+        return page["last_seq"]
+
     def stop(self) -> "Run":
         """Terminate the box now. Unsaved adapters on it are lost."""
         self.data = self._api._http.request("POST", f"/v1/tune/runs/{self.id}/stop")

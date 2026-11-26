@@ -12,6 +12,7 @@ class FakeGateway:
         self.runs: dict[str, dict] = {}
         self.requests: list[httpx.Request] = []
         self.polls = 0
+        self.pushed: list[dict] = []
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(request)
@@ -39,6 +40,10 @@ class FakeGateway:
             run = self.runs[path.split("/")[4]]
             run["status"] = "stopped"
             return httpx.Response(200, json=run)
+        if path.endswith("/metrics") and request.method == "POST":
+            items = json.loads(request.content)["items"]
+            self.pushed += items
+            return httpx.Response(200, json={"inserted": len(items), "last_seq": len(self.pushed)})
         if path.endswith("/metrics"):
             after = int(request.url.params["after"])
             items = [{"seq": i, "event": "train"} for i in range(after + 1, min(after + 3, 6))]
@@ -138,3 +143,37 @@ def test_load_and_split(tmp_path):
     train, held = split_heldout(rows, fraction=0.2, group=lambda row: row["repo"])
     assert {r["repo"] for r in train}.isdisjoint({r["repo"] for r in held})
     assert len(train) + len(held) == 50 and held
+
+
+def test_log_metrics_posts_events(gateway):
+    run = tune.Client().create_run("Qwen/Qwen3.5-9B", budget_usd=5)
+    assert run.log_metrics([{"event": "train", "step": 1}]) == 1
+    assert gateway.pushed == [{"event": "train", "step": 1}]
+
+
+def test_reporting_logs_locally_and_to_the_run():
+    from feyn.tune.recipes.sft import _reporting
+
+    class FailingRun:
+        id = "run_x"
+        calls = 0
+
+        def log_metrics(self, events):
+            self.calls += 1
+            raise FeynError(503, "down")
+
+    seen, run = [], FailingRun()
+    log = _reporting(seen.append, run)
+    log({"event": "train"})
+    log({"event": "train"})
+    assert run.calls == 2
+    assert [e["event"] for e in seen] == ["train", "warning", "train"]
+
+
+def test_reasoning_detection():
+    from feyn.tune.recipes.sft import _has_reasoning
+
+    plain = {"messages": [{"role": "user", "content": "q"}, {"role": "assistant", "content": "a"}]}
+    thinking = {"messages": [{"role": "assistant", "content": "<think>hm</think>a"}]}
+    assert not _has_reasoning([plain])
+    assert _has_reasoning([plain, thinking])

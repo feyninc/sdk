@@ -9,6 +9,8 @@ from tinker_cookbook.supervised.common import compute_mean_nll
 from tinker_cookbook.supervised.data import conversation_to_datum
 from tinker_cookbook.tokenizer_utils import get_tokenizer
 
+from feyn._http import FeynError
+
 TRAIN_ON = {
     "last_assistant": renderers.TrainOnWhat.LAST_ASSISTANT_MESSAGE,
     "all_assistant": renderers.TrainOnWhat.ALL_ASSISTANT_MESSAGES,
@@ -29,6 +31,7 @@ class SFTConfig:
     samples: int = 4
     sample_max_tokens: int = 400
     save_name: str = "final"
+    renderer: str | None = None
 
 
 @dataclass
@@ -51,6 +54,49 @@ def _nll(output: Any, datums: list[tinker.Datum]) -> float:
     )
 
 
+def _has_reasoning(rows: list[dict[str, Any]]) -> bool:
+    return any(
+        message.get("thinking") or "<think>" in str(message.get("content", ""))
+        for row in rows
+        for message in row["messages"]
+        if message.get("role") == "assistant"
+    )
+
+
+def pick_renderer(base_model: str, rows: list[dict[str, Any]]) -> str:
+    """The model's recommended renderer, or its thinking-disabled variant when no
+    assistant turn has reasoning. Training answers without reasoning under a thinking
+    renderer teaches the model to close an empty think block that the generation
+    prompt never opens the same way, and trained samples loop on `</think>`."""
+    name = model_info.get_recommended_renderer_name(base_model)
+    plain = f"{name}_disable_thinking"
+    if _has_reasoning(rows):
+        return name
+    try:
+        renderers.get_renderer(plain, get_tokenizer(base_model))
+    except (ValueError, KeyError, NotImplementedError):
+        return name
+    return plain
+
+
+def _reporting(log: Callable[[dict[str, Any]], None], run: Any) -> Callable[[dict[str, Any]], None]:
+    if run is None:
+        return log
+    warned = False
+
+    def both(event: dict[str, Any]) -> None:
+        nonlocal warned
+        log(event)
+        try:
+            run.log_metrics([event])
+        except FeynError as error:
+            if not warned:
+                warned = True
+                log({"event": "warning", "message": f"could not report metrics to {run.id}: {error}"})
+
+    return both
+
+
 def train_sft(
     training_client: Any,
     base_model: str,
@@ -58,16 +104,20 @@ def train_sft(
     heldout_rows: list[dict[str, Any]],
     config: SFTConfig | None = None,
     log: Callable[[dict[str, Any]], None] = print,
+    run: Any = None,
 ) -> SFTResult:
     """Cross-entropy LoRA SFT with held-out NLL from step 0 and base-vs-trained samples.
 
     `train_rows`/`heldout_rows` hold `messages` lists (see `load_conversations`).
     Emits one dict per event to `log`: config, heldout, train, sample, saved, done.
+    With `run` (a `feyn.tune.Run`), events are also reported to the run so
+    `GET /v1/tune/runs/{id}/metrics` shows them.
     """
     config = config or SFTConfig()
+    log = _reporting(log, run)
     if config.train_on not in TRAIN_ON:
         raise ValueError(f"train_on must be one of {sorted(TRAIN_ON)}")
-    renderer_name = model_info.get_recommended_renderer_name(base_model)
+    renderer_name = config.renderer or pick_renderer(base_model, train_rows)
     renderer = renderers.get_renderer(renderer_name, get_tokenizer(base_model))
     try:
         lr = config.learning_rate or hyperparam_utils.get_lr(base_model)

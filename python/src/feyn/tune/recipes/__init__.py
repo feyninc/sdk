@@ -7,13 +7,14 @@ or on the box itself for managed jobs (`POST /v1/tune/runs` with a `job`).
 """
 
 from feyn.tune.recipes.data import load_conversations, normalize_conversation, split_heldout
-from feyn.tune.recipes.sft import SFTConfig, SFTResult, train_sft
+from feyn.tune.recipes.sft import SFTConfig, SFTResult, pick_renderer, train_sft
 
 __all__ = [
     "SFTConfig",
     "SFTResult",
     "load_conversations",
     "normalize_conversation",
+    "pick_renderer",
     "split_heldout",
     "train_sft",
 ]
