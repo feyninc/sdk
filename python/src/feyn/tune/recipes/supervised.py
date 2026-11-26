@@ -1,7 +1,4 @@
-"""Supervised building blocks: conversation to `Datum`, mean NLL, recommended LR.
-
-Same semantics as tinker-cookbook's `conversation_to_datum`, `compute_mean_nll` and
-`hyperparam_utils.get_lr`."""
+"""Supervised building blocks: conversation to `Datum`, mean NLL, recommended LR."""
 
 from collections.abc import Sequence
 from typing import Literal

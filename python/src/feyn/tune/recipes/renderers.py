@@ -1,8 +1,7 @@
 """Chat renderers: conversations to tokens and per-token loss weights.
 
-Written to produce the same tokens and weights as tinker-cookbook's renderers of the
-same name (checked by tests/test_parity.py), which in turn match each model's Hugging
-Face chat template. Messages are `{"role", "content"}` dicts; `content` is a string or
+Each renderer produces the tokens of the model's Hugging Face chat template, plus a loss
+weight per token. Messages are `{"role", "content"}` dicts; `content` is a string or
 a list of `{"type": "text", "text"}` / `{"type": "thinking", "thinking"}` parts, and a
 message may carry a `thinking` string or `tool_calls`.
 """

@@ -15,8 +15,6 @@ feyn = "feyn.cli:main"
 
 [dependency-groups]
 dev = ["pytest>=8,<9", "ruff>=0.11,<1"]
-# Reference implementations, only for tests/test_parity.py.
-parity = ["tinker==0.27.2", "tinker-cookbook==0.5.6"]
 
 [build-system]
 requires = ["hatchling>=1.25"]
