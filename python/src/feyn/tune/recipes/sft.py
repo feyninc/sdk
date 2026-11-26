@@ -145,13 +145,13 @@ def train_sft(
         {
             "event": "config",
             "model": base_model,
-            "renderer": renderer_name,
             "lr": lr,
             "n_train": len(train),
             "n_heldout": len(held),
             "planned_steps": total_steps,
             "skipped_too_long": result.skipped_too_long,
             **asdict(config),
+            "renderer": renderer_name,
         }
     )
 
