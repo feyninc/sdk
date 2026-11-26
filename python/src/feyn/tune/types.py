@@ -1,4 +1,4 @@
-"""Tinker-compatible data types: what goes into and comes out of a training box."""
+"""Tinker-compatible data types: what goes into and comes out of a training server."""
 
 from dataclasses import dataclass, field
 from typing import Any, Literal

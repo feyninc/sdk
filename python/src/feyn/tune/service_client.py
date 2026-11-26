@@ -13,10 +13,10 @@ def _print_progress(run: Run) -> None:
 class ServiceClient:
     """Tinker-style entry point backed by Feyn runs.
 
-    Each base model you train or sample gets its own run (a GPU box). The
+    Each base model you train or sample gets its own run (a dedicated GPU). The
     `TrainingClient` and `SamplingClient` returned here have Tinker's methods
     (`forward_backward`, `optim_step`, `sample`, `save_weights_for_sampler`, ...), each
-    returning a future, and speak the Tinker protocol to the box.
+    returning a future, and speak the Tinker protocol to the run.
 
         svc = feyn.tune.ServiceClient(budget_usd=10)
         tc = svc.create_lora_training_client("Qwen/Qwen3.5-9B", rank=32)
@@ -53,7 +53,7 @@ class ServiceClient:
                     400,
                     "A run needs a budget.",
                     "budget_required",
-                    "Pass budget_usd= (or set FEYN_TUNE_BUDGET_USD); the box stops when spend reaches it.",
+                    "Pass budget_usd= (or set FEYN_TUNE_BUDGET_USD); the run stops when spend reaches it.",
                 )
             run = self.api.create_run(
                 base_model,

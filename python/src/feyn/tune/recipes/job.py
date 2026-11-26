@@ -1,6 +1,6 @@
-"""Managed job entry point, run on the training box by the Feyn worker.
+"""Managed-job entry point; the training server runs it next to the GPU.
 
-FEYN_JOB=<JSON spec> FEYN_TINKER_URL=http://127.0.0.1:8000 python -m feyn.tune.recipes.job
+FEYN_JOB=<JSON spec> FEYN_TINKER_URL=<Tinker API URL> python -m feyn.tune.recipes.job
 """
 
 import json

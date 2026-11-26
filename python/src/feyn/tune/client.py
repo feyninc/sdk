@@ -1,8 +1,8 @@
-"""Tinker-protocol clients for a training box: sessions, futures, training and sampling.
+"""Tinker-protocol clients for a training server: sessions, futures, training and sampling.
 
-The box serves the Tinker HTTP API (`/api/v1/...`). Every call is submitted at once and
+The server exposes the Tinker HTTP API (`/api/v1/...`). Every call is submitted at once and
 returns an `APIFuture`; `.result()` long-polls `retrieve_future`. Calls on one
-`TrainingClient` carry increasing `seq_id`s, so the box applies them in submission order:
+`TrainingClient` carry increasing `seq_id`s, so the server applies them in submission order:
 
     conn = TinkerConnection(run.tinker_base_url, api_key)
     tc = conn.create_lora_training_client("Qwen/Qwen3.5-9B", rank=32)
@@ -59,7 +59,7 @@ def _error(response: httpx.Response) -> FeynError:
 
 
 class TinkerConnection:
-    """One Tinker session on a box: HTTP, the session id and its heartbeat."""
+    """One Tinker session on a training server: HTTP, the session id and its heartbeat."""
 
     def __init__(self, base_url: str, api_key: str | None = None, timeout: float = 60):
         headers = {"User-Agent": f"feyn-python/{__version__}"}
@@ -88,7 +88,7 @@ class TinkerConnection:
             except httpx.TransportError as error:
                 if attempt == MAX_TRANSPORT_RETRIES:
                     raise FeynError(
-                        0, f"Could not reach the training box: {error}", "network_error"
+                        0, f"Could not reach the training server: {error}", "network_error"
                     ) from error
             else:
                 if response.status_code not in RETRYABLE or attempt == MAX_TRANSPORT_RETRIES:
@@ -172,7 +172,7 @@ class TinkerConnection:
 
 
 class APIFuture(Generic[T]):
-    """A submitted request. `result()` blocks until the box finishes it."""
+    """A submitted request. `result()` blocks until the server finishes it."""
 
     def __init__(self, conn: TinkerConnection, request_id: str, decode: Callable[[Any], T], proto: bool):
         self.request_id = str(request_id)
@@ -247,7 +247,7 @@ def _sample_output(value: Any) -> SampleResponse:
 
 
 class TrainingClient:
-    """A LoRA adapter being trained on the box (Tinker's `TrainingClient`)."""
+    """A LoRA adapter being trained on the server (Tinker's `TrainingClient`)."""
 
     def __init__(self, conn: TinkerConnection, model_id: str, base_model: str, rank: int):
         self.connection = conn
@@ -336,7 +336,7 @@ class TrainingClient:
             lambda value: SaveWeightsForSamplerResponse(value.get("path"), value.get("sampling_session_id")),
         ).result()
         if not saved.sampling_session_id:
-            raise FeynError(500, "the box did not return a sampling session", "tinker_error")
+            raise FeynError(500, "the server did not return a sampling session", "tinker_error")
         return SamplingClient(self.connection, saved.sampling_session_id)
 
     def create_sampling_client(self, model_path: str) -> "SamplingClient":

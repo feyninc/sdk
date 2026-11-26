@@ -12,7 +12,7 @@ TERMINAL = ("stopped", "failed")
 
 
 class Run:
-    """A rented GPU box serving one base model through the Tinker API.
+    """A training run: one base model on a dedicated GPU, served through the Tinker API.
 
     Fields mirror `GET /v1/tune/runs/{id}`; call `refresh()` to update them.
     """
@@ -41,7 +41,7 @@ class Run:
         poll: float = 10,
         on_progress: Callable[["Run"], None] | None = None,
     ) -> "Run":
-        """Block until the box serves the Tinker API. Boot takes about 5-12 minutes."""
+        """Block until the run serves the Tinker API. This can take up to about 12 minutes."""
         deadline = time.monotonic() + timeout
         last_stage = None
         while True:
@@ -90,12 +90,12 @@ class Run:
         return page["last_seq"]
 
     def stop(self) -> "Run":
-        """Terminate the box now. Unsaved adapters on it are lost."""
+        """Stop the run now. Unsaved adapters are lost."""
         self.data = self._api._http.request("POST", f"/v1/tune/runs/{self.id}/stop")
         return self
 
     def connection(self) -> "TinkerConnection":
-        """The Tinker-protocol session on this run's box."""
+        """The Tinker-protocol session for this run."""
         if self._connection is None:
             from feyn.tune.client import TinkerConnection
 

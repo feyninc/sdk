@@ -3,7 +3,7 @@
     from feyn.tune.recipes import SFTConfig, load_conversations, split_heldout, train_sft
 
 These run anywhere a `TrainingClient` exists: in your script against a Feyn run,
-or on the box itself for managed jobs (`POST /v1/tune/runs` with a `job`).
+or on the training server itself for managed jobs (`POST /v1/tune/runs` with a `job`).
 """
 
 from feyn.tune.recipes.data import load_conversations, normalize_conversation, split_heldout

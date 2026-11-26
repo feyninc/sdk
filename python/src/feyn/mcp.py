@@ -13,7 +13,7 @@ INSTRUCTIONS = """Train LoRA adapters on open-weight models with Feyn.
 Flow: tune_list_models -> tune_estimate -> tune_start_job (with budget_usd) ->
 poll tune_get_run every few minutes -> read tune_get_metrics (held-out NLL at step 0
 and every eval_every steps) -> the run stops itself when the job finishes.
-Boxes take about 5-12 minutes to boot. Spend never exceeds budget_usd."""
+A run can take up to about 12 minutes to become ready. It stops when spend reaches budget_usd."""
 
 server = MCPServer("feyn", instructions=INSTRUCTIONS)
 _api: TuneAPI | None = None
@@ -73,7 +73,7 @@ def tune_start_job(
     heldout_fraction: float = 0.03,
     idempotency_key: str | None = None,
 ) -> dict[str, Any]:
-    """Start a managed LoRA SFT job on a fresh GPU box. Spends money, up to budget_usd.
+    """Start a managed LoRA SFT job on a dedicated GPU. Spends money, up to budget_usd.
 
     recipe="sft" trains on dataset_url: a JSONL file, one {"messages": [{"role", "content"}...]}
     per line, each ending with an assistant turn. recipe="swe_smith" uses SWE-smith
@@ -141,7 +141,7 @@ def tune_get_metrics(run_id: str, after: int = 0, limit: int = 200) -> dict[str,
 
 @server.tool()
 def tune_stop_run(run_id: str) -> dict[str, Any]:
-    """Terminate a run's GPU box now. Adapters not yet saved are lost."""
+    """Stop a run now. Adapters not yet saved are lost."""
     try:
         return api().stop_run(run_id).data
     except FeynError as error:
