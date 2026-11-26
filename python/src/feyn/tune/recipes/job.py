@@ -32,8 +32,7 @@ def write_state(**state: Any) -> None:
 
 
 def main() -> None:
-    import tinker
-
+    from feyn.tune.client import TinkerConnection
     from feyn.tune.recipes import SFTConfig, load_conversations, split_heldout, train_sft
 
     spec = json.loads(os.environ["FEYN_JOB"])
@@ -64,8 +63,8 @@ def main() -> None:
         else:
             raise ValueError(f"unknown recipe {recipe!r}")
         config = SFTConfig(**{k: spec[k] for k in SFT_FIELDS if spec.get(k) is not None})
-        service = tinker.ServiceClient(base_url=os.environ["FEYN_TINKER_URL"])
-        training_client = service.create_lora_training_client(base_model=base_model, rank=rank)
+        connection = TinkerConnection(os.environ["FEYN_TINKER_URL"])
+        training_client = connection.create_lora_training_client(base_model, rank)
         write_state(status="running")
         result = train_sft(training_client, base_model, train, held, config, log)
         write_state(status="succeeded", **result.as_dict())

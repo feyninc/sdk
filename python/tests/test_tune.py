@@ -109,8 +109,8 @@ def test_service_client_reuses_run_and_stops_on_close(gateway):
     with tune.ServiceClient(budget_usd=5, quiet=True) as svc:
         first = svc.run_for("Qwen/Qwen3.5-9B")
         assert svc.run_for("Qwen/Qwen3.5-9B") is first
-        tinker_client = first.tinker()
-        assert tinker_client is first.tinker()
+        connection = first.connection()
+        assert connection is first.connection()
         with pytest.raises(FeynError):
             svc.run_for("Qwen/Qwen3.5-9B", rank=16)
     assert gateway.runs["run_1"]["status"] == "stopped"

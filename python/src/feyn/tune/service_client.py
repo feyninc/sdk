@@ -3,6 +3,7 @@ from typing import Any, Self
 
 from feyn._http import FeynError, HTTPClient
 from feyn.tune._api import Run, TuneAPI
+from feyn.tune.client import SamplingClient, TrainingClient
 
 
 def _print_progress(run: Run) -> None:
@@ -12,10 +13,10 @@ def _print_progress(run: Run) -> None:
 class ServiceClient:
     """Tinker-style entry point backed by Feyn runs.
 
-    Each base model you train or sample gets its own run (a rented GPU box). Clients
-    returned here are the `tinker` SDK's own `TrainingClient` and `SamplingClient`, so
-    `forward_backward`, `optim_step`, `sample` and `save_weights_*` behave exactly as
-    in Tinker and tinker-cookbook code runs unchanged.
+    Each base model you train or sample gets its own run (a GPU box). The
+    `TrainingClient` and `SamplingClient` returned here have Tinker's methods
+    (`forward_backward`, `optim_step`, `sample`, `save_weights_for_sampler`, ...), each
+    returning a future, and speak the Tinker protocol to the box.
 
         svc = feyn.tune.ServiceClient(budget_usd=10)
         tc = svc.create_lora_training_client("Qwen/Qwen3.5-9B", rank=32)
@@ -73,24 +74,24 @@ class ServiceClient:
 
     def create_lora_training_client(
         self, base_model: str, rank: int = 32, *, budget_usd: float | None = None, **kwargs: Any
-    ) -> Any:
+    ) -> TrainingClient:
         run = self.run_for(base_model, rank, budget_usd)
-        return run.tinker().create_lora_training_client(base_model=base_model, rank=rank, **kwargs)
+        return run.connection().create_lora_training_client(base_model, rank, **kwargs)
 
     def create_sampling_client(
-        self, base_model: str, model_path: str | None = None, *, rank: int = 32, **kwargs: Any
-    ) -> Any:
-        run = self.run_for(base_model, rank)
+        self, base_model: str, model_path: str | None = None, *, rank: int = 32
+    ) -> SamplingClient:
+        """A sampler for `base_model`, or for saved adapter weights at `model_path`."""
+        connection = self.run_for(base_model, rank).connection()
         if model_path is None:
-            return run.tinker().create_sampling_client(base_model=base_model, **kwargs)
-        return run.tinker().create_sampling_client(model_path=model_path, **kwargs)
-
-    def create_rest_client(self, base_model: str) -> Any:
-        return self.run_for(base_model).tinker().create_rest_client()
+            return connection.create_sampling_client(base_model=base_model)
+        return connection.create_sampling_client(model_path=model_path)
 
     def close(self) -> None:
         """Stop every run this client started. Save adapters first."""
         for run in self.runs.values():
+            if run._connection is not None:
+                run._connection.close()
             if run.refresh().status not in ("stopped", "failed"):
                 run.stop()
 

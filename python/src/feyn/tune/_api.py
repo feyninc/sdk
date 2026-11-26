@@ -1,9 +1,12 @@
 import time
 import uuid
 from collections.abc import Callable, Iterator
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from feyn._http import FeynError, HTTPClient
+
+if TYPE_CHECKING:
+    from feyn.tune.client import TinkerConnection
 
 TERMINAL = ("stopped", "failed")
 
@@ -16,7 +19,7 @@ class Run:
 
     def __init__(self, api: "TuneAPI", data: dict[str, Any]):
         self._api = api
-        self._tinker: Any = None
+        self._connection: Any = None
         self.data = data
 
     def __getattr__(self, name: str) -> Any:
@@ -91,15 +94,13 @@ class Run:
         self.data = self._api._http.request("POST", f"/v1/tune/runs/{self.id}/stop")
         return self
 
-    def tinker(self) -> Any:
-        """A `tinker.ServiceClient` bound to this run."""
-        if self._tinker is None:
-            import tinker
+    def connection(self) -> "TinkerConnection":
+        """The Tinker-protocol session on this run's box."""
+        if self._connection is None:
+            from feyn.tune.client import TinkerConnection
 
-            self._tinker = tinker.ServiceClient(
-                base_url=self.tinker_base_url, api_key=f"tml-{self._api._http.api_key}"
-            )
-        return self._tinker
+            self._connection = TinkerConnection(self.tinker_base_url, self._api._http.api_key)
+        return self._connection
 
 
 class TuneAPI:

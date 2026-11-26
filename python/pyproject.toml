@@ -4,14 +4,10 @@ version = "0.1.0"
 description = "Feyn Python SDK: feyn.tune, Tinker-style LoRA training on Feyn-managed GPUs"
 readme = "README.md"
 requires-python = ">=3.11"
-dependencies = [
-  "httpx>=0.27,<1",
-  # SkyRL's Tinker server speaks the 0.25-0.27 protocol.
-  "tinker>=0.25,<0.28",
-]
+dependencies = ["httpx>=0.27,<1"]
 
 [project.optional-dependencies]
-recipes = ["tinker-cookbook==0.5.6", "huggingface_hub>=0.30", "pyarrow>=17"]
+recipes = ["tokenizers>=0.20,<1", "huggingface_hub>=0.30", "pyarrow>=17"]
 mcp = ["mcp>=2.3,<3"]
 
 [project.scripts]
@@ -19,6 +15,8 @@ feyn = "feyn.cli:main"
 
 [dependency-groups]
 dev = ["pytest>=8,<9", "ruff>=0.11,<1"]
+# Reference implementations, only for tests/test_parity.py.
+parity = ["tinker==0.27.2", "tinker-cookbook==0.5.6"]
 
 [build-system]
 requires = ["hatchling>=1.25"]

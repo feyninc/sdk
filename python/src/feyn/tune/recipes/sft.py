@@ -3,17 +3,20 @@ from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
-import tinker
-from tinker_cookbook import hyperparam_utils, model_info, renderers
-from tinker_cookbook.supervised.common import compute_mean_nll
-from tinker_cookbook.supervised.data import conversation_to_datum
-from tinker_cookbook.tokenizer_utils import get_tokenizer
-
 from feyn._http import FeynError
+from feyn.tune.recipes.renderers import (
+    RENDERERS,
+    TrainOnWhat,
+    get_renderer,
+    get_tokenizer,
+    recommended_renderer_name,
+)
+from feyn.tune.recipes.supervised import compute_mean_nll, conversation_to_datum, get_lr
+from feyn.tune.types import AdamParams, Datum, SamplingParams
 
 TRAIN_ON = {
-    "last_assistant": renderers.TrainOnWhat.LAST_ASSISTANT_MESSAGE,
-    "all_assistant": renderers.TrainOnWhat.ALL_ASSISTANT_MESSAGES,
+    "last_assistant": TrainOnWhat.LAST_ASSISTANT_MESSAGE,
+    "all_assistant": TrainOnWhat.ALL_ASSISTANT_MESSAGES,
 }
 
 
@@ -47,7 +50,7 @@ class SFTResult:
         return asdict(self)
 
 
-def _nll(output: Any, datums: list[tinker.Datum]) -> float:
+def _nll(output: Any, datums: list[Datum]) -> float:
     return compute_mean_nll(
         [item["logprobs"] for item in output.loss_fn_outputs],
         [datum.loss_fn_inputs["weights"] for datum in datums],
@@ -68,13 +71,9 @@ def pick_renderer(base_model: str, rows: list[dict[str, Any]]) -> str:
     assistant turn has reasoning. Training answers without reasoning under a thinking
     renderer teaches the model to close an empty think block that the generation
     prompt never opens the same way, and trained samples loop on `</think>`."""
-    name = model_info.get_recommended_renderer_name(base_model)
+    name = recommended_renderer_name(base_model)
     plain = f"{name}_disable_thinking"
-    if _has_reasoning(rows):
-        return name
-    try:
-        renderers.get_renderer(plain, get_tokenizer(base_model))
-    except (ValueError, KeyError, NotImplementedError):
+    if _has_reasoning(rows) or plain not in RENDERERS:
         return name
     return plain
 
@@ -118,15 +117,15 @@ def train_sft(
     if config.train_on not in TRAIN_ON:
         raise ValueError(f"train_on must be one of {sorted(TRAIN_ON)}")
     renderer_name = config.renderer or pick_renderer(base_model, train_rows)
-    renderer = renderers.get_renderer(renderer_name, get_tokenizer(base_model))
+    renderer = get_renderer(renderer_name, get_tokenizer(base_model))
     try:
-        lr = config.learning_rate or hyperparam_utils.get_lr(base_model)
-    except (AssertionError, KeyError, ValueError):
+        lr = config.learning_rate or get_lr(base_model)
+    except ValueError:
         lr = 2e-4
     train_on = TRAIN_ON[config.train_on]
     result = SFTResult()
 
-    def to_datum(row: dict[str, Any]) -> tinker.Datum | None:
+    def to_datum(row: dict[str, Any]) -> Datum | None:
         datum = conversation_to_datum(row["messages"], renderer, None, train_on)
         if datum.model_input.length > config.max_length:
             result.skipped_too_long += 1
@@ -169,7 +168,7 @@ def train_sft(
         if not prompts:
             return
         client = training_client.save_weights_and_get_sampling_client()
-        params = tinker.SamplingParams(
+        params = SamplingParams(
             max_tokens=config.sample_max_tokens, temperature=0.0, stop=renderer.get_stop_sequences()
         )
         futures = [
@@ -178,7 +177,7 @@ def train_sft(
         ]
         for i, future in enumerate(futures):
             message, _ = renderer.parse_response(future.result().sequences[0].tokens)
-            log({"event": "sample", "tag": tag, "i": i, "text": renderers.get_text_content(message)})
+            log({"event": "sample", "tag": tag, "i": i, "text": message["content"]})
 
     eval_heldout(0)
     sample("base")
@@ -191,9 +190,7 @@ def train_sft(
         batch = train[offset : offset + config.batch_size]
         lr_now = lr * max(config.min_lr_fraction, 1 - result.steps / total_steps)
         forward_backward = training_client.forward_backward(batch, loss_fn="cross_entropy")
-        optim = training_client.optim_step(
-            tinker.AdamParams(learning_rate=lr_now, beta1=0.9, beta2=0.95, eps=1e-8)
-        )
+        optim = training_client.optim_step(AdamParams(learning_rate=lr_now, beta1=0.9, beta2=0.95, eps=1e-8))
         output = forward_backward.result()
         optim.result()
         tokens = sum(datum.model_input.length for datum in batch)
