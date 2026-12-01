@@ -54,6 +54,8 @@ def _error(response: httpx.Response) -> FeynError:
         return FeynError(
             response.status_code, error.get("message") or str(error), error.get("code"), error.get("hint")
         )
+    if isinstance(error, str) and isinstance(body.get("message"), str):
+        return FeynError(response.status_code, body["message"], error)
     message = detail if isinstance(detail, str) else str(detail or error or response.reason_phrase)
     return FeynError(response.status_code, message, "tinker_error")
 
@@ -130,7 +132,7 @@ class TinkerConnection:
         seed: int | None = None,
         train_mlp: bool = True,
         train_attn: bool = True,
-        train_unembed: bool = False,
+        train_unembed: bool = True,
     ) -> "TrainingClient":
         lora = {
             "rank": rank,
