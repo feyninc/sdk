@@ -162,7 +162,13 @@ def train_sft(
         result.heldout_nll.append((step, nll))
         log({"event": "heldout", "step": step, "nll": nll, "secs": round(time.time() - started, 1)})
 
-    prompts = [row["messages"][:-1] for row in heldout_rows[: config.samples]]
+    prompts = []
+    for row in heldout_rows:
+        if len(prompts) == config.samples:
+            break
+        prompt = renderer.build_generation_prompt(row["messages"][:-1])
+        if prompt.length + config.sample_max_tokens <= config.max_length:
+            prompts.append(prompt)
 
     def sample(tag: str) -> None:
         if not prompts:
@@ -172,7 +178,7 @@ def train_sft(
             max_tokens=config.sample_max_tokens, temperature=0.0, stop=renderer.get_stop_sequences()
         )
         futures = [
-            client.sample(renderer.build_generation_prompt(p), num_samples=1, sampling_params=params)
+            client.sample(p, num_samples=1, sampling_params=params)
             for p in prompts
         ]
         for i, future in enumerate(futures):
