@@ -177,10 +177,7 @@ def train_sft(
         params = SamplingParams(
             max_tokens=config.sample_max_tokens, temperature=0.0, stop=renderer.get_stop_sequences()
         )
-        futures = [
-            client.sample(p, num_samples=1, sampling_params=params)
-            for p in prompts
-        ]
+        futures = [client.sample(p, num_samples=1, sampling_params=params) for p in prompts]
         for i, future in enumerate(futures):
             message, _ = renderer.parse_response(future.result().sequences[0].tokens)
             log({"event": "sample", "tag": tag, "i": i, "text": message["content"]})

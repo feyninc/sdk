@@ -5,7 +5,7 @@ import httpx
 
 from feyn._version import __version__
 
-DEFAULT_BASE_URL = "https://api.usefeyn.com"
+DEFAULT_BASE_URL = "https://api.feyn.ai"
 
 
 class FeynError(Exception):

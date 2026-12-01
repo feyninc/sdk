@@ -21,9 +21,9 @@ class FakeGateway:
             return httpx.Response(401, json={"error": {"message": "invalid API key", "type": "auth_error"}})
         if path == "/v1/tune/runs" and request.method == "POST":
             body = json.loads(request.content)
-            if "budget_usd" not in body:
+            if body.get("budget_usd", 1) <= 0:
                 return httpx.Response(
-                    400, json={"error": {"message": "budget", "code": "budget_required", "hint": "set it"}}
+                    400, json={"error": {"message": "budget", "code": "invalid_budget", "hint": "set it"}}
                 )
             run = {
                 "id": f"run_{len(self.runs) + 1}",
@@ -84,8 +84,8 @@ def test_create_run_sends_budget_and_idempotency_key(gateway):
 
 def test_errors_carry_code_and_hint(gateway):
     with pytest.raises(FeynError) as caught:
-        tune.Client()._http.request("POST", "/v1/tune/runs", json={"base_model": "x"})
-    assert (caught.value.status, caught.value.code, caught.value.hint) == (400, "budget_required", "set it")
+        tune.Client()._http.request("POST", "/v1/tune/runs", json={"base_model": "x", "budget_usd": 0})
+    assert (caught.value.status, caught.value.code, caught.value.hint) == (400, "invalid_budget", "set it")
 
 
 def test_wait_ready_polls_until_ready(gateway):
@@ -98,11 +98,12 @@ def test_metrics_pages_through_everything(gateway):
     assert [event["seq"] for event in run.metrics(limit=2)] == [1, 2, 3, 4, 5]
 
 
-def test_service_client_requires_budget(gateway, monkeypatch):
+def test_service_client_needs_no_budget(gateway, monkeypatch):
     monkeypatch.delenv("FEYN_TUNE_BUDGET_USD", raising=False)
-    with pytest.raises(FeynError) as caught:
-        tune.ServiceClient(quiet=True).run_for("Qwen/Qwen3.5-9B")
-    assert caught.value.code == "budget_required"
+    with tune.ServiceClient(quiet=True) as svc:
+        svc.run_for("Qwen/Qwen3.5-9B")
+    create = next(r for r in gateway.requests if r.method == "POST" and r.url.path == "/v1/tune/runs")
+    assert json.loads(create.content) == {"base_model": "Qwen/Qwen3.5-9B", "lora_rank": 32}
 
 
 def test_service_client_reuses_run_and_stops_on_close(gateway):

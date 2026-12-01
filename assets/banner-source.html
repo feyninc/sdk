@@ -1,0 +1,32 @@
+<!doctype html>
+<!-- Source for banner.png. Layers match "07 Pixel tide / ordered dither" in the Paper file
+     "Banner studies". Render: chrome --headless --force-device-scale-factor=2
+     --window-size=1600,190 --screenshot=banner.png banner-source.html -->
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&display=block">
+<style>
+  html, body { margin: 0; }
+  .banner { position: relative; width: 1600px; height: 190px; overflow: hidden; background: #F2EDE3; }
+  .layer { position: absolute; inset: 0; }
+  .photo { inset: -8px; background: url(landscape.png) 50% / cover; opacity: .9; }
+  .glow { background: radial-gradient(ellipse 58% 150% at 50% 50% in oklab, #F2EDE38C 0%, #F2EDE31F 55%, #F2EDE300 80%); }
+  .fade { background: linear-gradient(in oklab 180deg, #F2EDE300 39.5%, #F2EDE340 50%, #F2EDE3CC 68.4%, #F2EDE3 84.2%); }
+  .dither { background: url(dither.png) 50% / 100% 100% no-repeat; image-rendering: pixelated; }
+  .lockup { position: absolute; top: 40px; left: 0; right: 0; display: flex; justify-content: center; align-items: center; gap: 30px; height: 110px; }
+  .lockup img { height: 110px; }
+  .rule { width: 1px; height: 64px; background: #1B1714; opacity: .35; }
+  .tag { font: 500 22px/1 "IBM Plex Mono", monospace; letter-spacing: .15em; text-transform: uppercase; color: #1B1714; }
+</style>
+</head>
+<body>
+<div class="banner">
+  <div class="layer photo"></div>
+  <div class="layer glow"></div>
+  <div class="layer fade"></div>
+  <div class="layer dither"></div>
+  <div class="lockup"><img src="lockup.png" alt="Feyn"><div class="rule"></div><div class="tag">SDK</div></div>
+</div>
+</body>
+</html>

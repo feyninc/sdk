@@ -12,7 +12,7 @@ TERMINAL = ("stopped", "failed")
 
 
 class Run:
-    """A training run: one base model on a dedicated GPU, served through the Tinker API.
+    """A training run: one LoRA adapter on one base model, served through the Tinker API.
 
     Fields mirror `GET /v1/tune/runs/{id}`; call `refresh()` to update them.
     """
@@ -41,7 +41,7 @@ class Run:
         poll: float = 10,
         on_progress: Callable[["Run"], None] | None = None,
     ) -> "Run":
-        """Block until the run serves the Tinker API. This can take up to about 12 minutes."""
+        """Block until the run serves the Tinker API."""
         deadline = time.monotonic() + timeout
         last_stage = None
         while True:
@@ -118,15 +118,16 @@ class TuneAPI:
     def create_run(
         self,
         base_model: str,
-        budget_usd: float,
+        budget_usd: float | None = None,
         lora_rank: int = 32,
         idle_timeout_s: int | None = None,
         max_lifetime_s: int | None = None,
         job: dict[str, Any] | None = None,
         idempotency_key: str | None = None,
     ) -> Run:
-        body: dict[str, Any] = {"base_model": base_model, "budget_usd": budget_usd, "lora_rank": lora_rank}
+        body: dict[str, Any] = {"base_model": base_model, "lora_rank": lora_rank}
         for name, value in (
+            ("budget_usd", budget_usd),
             ("idle_timeout_s", idle_timeout_s),
             ("max_lifetime_s", max_lifetime_s),
             ("job", job),

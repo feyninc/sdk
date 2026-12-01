@@ -10,10 +10,11 @@ from feyn.tune._api import TuneAPI
 
 INSTRUCTIONS = """Train LoRA adapters on open-weight models with Feyn.
 
-Flow: tune_list_models -> tune_estimate -> tune_start_job (with budget_usd) ->
+Flow: tune_list_models -> tune_estimate -> tune_start_job ->
 poll tune_get_run every few minutes -> read tune_get_metrics (held-out NLL at step 0
 and every eval_every steps) -> the run stops itself when the job finishes.
-A run can take up to about 12 minutes to become ready. It stops when spend reaches budget_usd."""
+A run can take a few minutes to become ready. If you set budget_usd, the run stops when
+spend reaches it."""
 
 server = MCPServer("feyn", instructions=INSTRUCTIONS)
 _api: TuneAPI | None = None
@@ -34,7 +35,7 @@ def _error(error: FeynError) -> dict[str, Any]:
 
 @server.tool()
 def tune_list_models() -> dict[str, Any]:
-    """Models you can train, with GPU type, $/hour, boot time and max sequence length."""
+    """Models you can train, with per-token prices and max sequence length."""
     try:
         return {"models": api().list_models()}
     except FeynError as error:
@@ -60,7 +61,7 @@ def tune_estimate(
 @server.tool()
 def tune_start_job(
     base_model: str,
-    budget_usd: float,
+    budget_usd: float | None = None,
     dataset_url: str | None = None,
     recipe: str = "sft",
     lora_rank: int = 32,
@@ -73,14 +74,14 @@ def tune_start_job(
     heldout_fraction: float = 0.03,
     idempotency_key: str | None = None,
 ) -> dict[str, Any]:
-    """Start a managed LoRA SFT job on a dedicated GPU. Spends money, up to budget_usd.
+    """Start a managed LoRA SFT job. Spends credits; set budget_usd to cap the spend.
 
     recipe="sft" trains on dataset_url: a JSONL file, one {"messages": [{"role", "content"}...]}
     per line, each ending with an assistant turn. recipe="swe_smith" uses SWE-smith
     agent trajectories and needs no dataset. Reuse the returned idempotency_key when
     retrying so a retry never starts a second paid job.
 
-    Example: tune_start_job(base_model="Qwen/Qwen3.5-9B", budget_usd=5,
+    Example: tune_start_job(base_model="Qwen/Qwen3.5-9B",
     dataset_url="https://.../chats.jsonl", max_train_seconds=1200)
     """
     job = {
