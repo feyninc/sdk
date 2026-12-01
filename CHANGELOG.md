@@ -6,6 +6,9 @@ All notable changes to `feyn-sdk` are listed here. The format follows
 
 ## [Unreleased]
 
+- Runs belong to a project: `project=` on `ServiceClient` and `create_run`, `FEYN_PROJECT`, and `--project` on `feyn tune runs create` and `ls`.
+- Checkpoints: `list_checkpoints`, `checkpoint_links` and `download_checkpoint` (SHA-256 checked), and `feyn tune checkpoints ls` and `download`.
+
 ## [0.1.0]
 
 First release.

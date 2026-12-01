@@ -1,4 +1,6 @@
+import hashlib
 import json
+import sys
 
 import httpx
 import pytest
@@ -16,8 +18,23 @@ RUN = {
 }
 
 
+CHECKPOINT = {
+    "id": "sampler_weights/final",
+    "run_id": "run_1",
+    "kind": "adapter",
+    "status": "ready",
+    "size_bytes": 116425592,
+    "created_at": 1796150000.0,
+}
+ADAPTER = b"bytes"
+ADAPTER_SHA = hashlib.sha256(ADAPTER).hexdigest()
+
+
 def handler(request: httpx.Request) -> httpx.Response:
     path = request.url.path
+    if request.url.host == "r2.example":
+        assert "authorization" not in request.headers
+        return httpx.Response(200, content=ADAPTER)
     if request.headers.get("authorization") != "Bearer fn_test":
         return httpx.Response(
             401, json={"error": {"message": "invalid API key", "code": "invalid_api_key", "hint": "check it"}}
@@ -44,6 +61,18 @@ def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(200, json={"items": items, "next": None})
     if path == "/v1/tune/runs/run_1":
         return httpx.Response(200, json=RUN)
+    if path in ("/v1/tune/runs/run_1/checkpoints", "/v1/tune/checkpoints"):
+        return httpx.Response(200, json={"checkpoints": [CHECKPOINT]})
+    if path == "/v1/tune/runs/run_1/checkpoints/sampler_weights/final/download":
+        files = [
+            {
+                "name": "adapter_model.safetensors",
+                "size_bytes": 5,
+                "sha256": ADAPTER_SHA,
+                "url": "https://r2.example/a?sig=1",
+            }
+        ]
+        return httpx.Response(200, json={"checkpoint": CHECKPOINT, "expires_at": 1, "files": files})
     return httpx.Response(404, json={"error": {"message": "run not found", "code": "not_found"}})
 
 
@@ -157,3 +186,29 @@ def test_unknown_command_exits_2():
     with pytest.raises(SystemExit) as caught:
         main(["tune", "jobs"])
     assert caught.value.code == 2
+
+
+def test_runs_create_sends_the_project(api, capsys):
+    assert main(["tune", "runs", "create", "Qwen/Qwen3.5-9B", "--project", "evals", "--json"]) == 0
+    assert json.loads(api[-1].content)["project"] == "evals"
+    assert main(["tune", "runs", "ls", "--project", "evals"]) == 0
+    assert api[-1].url.params["project"] == "evals"
+
+
+def test_checkpoints_ls_and_download(api, capsys, tmp_path):
+    assert main(["tune", "checkpoints", "ls", "--run", "run_1"]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[0].split() == ["ID", "RUN", "KIND", "STATUS", "SIZE", "SAVED"]
+    assert lines[1].split()[:6] == ["sampler_weights/final", "run_1", "adapter", "ready", "116.4", "MB"]
+    assert (
+        main(["tune", "checkpoints", "download", "run_1", "sampler_weights/final", "-o", str(tmp_path)]) == 0
+    )
+    assert (tmp_path / "adapter_model.safetensors").read_bytes() == ADAPTER
+
+
+def test_download_rejects_a_bad_checksum(api, monkeypatch, tmp_path):
+    monkeypatch.setattr(sys.modules[__name__], "ADAPTER", b"tampered")
+    assert (
+        main(["tune", "checkpoints", "download", "run_1", "sampler_weights/final", "-o", str(tmp_path)]) == 1
+    )
+    assert not (tmp_path / "adapter_model.safetensors").exists()

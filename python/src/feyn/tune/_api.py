@@ -1,7 +1,11 @@
+import hashlib
 import time
 import uuid
 from collections.abc import Callable, Iterator
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
+
+import httpx
 
 from feyn._http import FeynError, HTTPClient
 
@@ -124,9 +128,12 @@ class TuneAPI:
         max_lifetime_s: int | None = None,
         job: dict[str, Any] | None = None,
         idempotency_key: str | None = None,
+        project: str | None = None,
     ) -> Run:
+        """Create a run. It joins `project`, or the workspace's "default" project."""
         body: dict[str, Any] = {"base_model": base_model, "lora_rank": lora_rank}
         for name, value in (
+            ("project", project),
             ("budget_usd", budget_usd),
             ("idle_timeout_s", idle_timeout_s),
             ("max_lifetime_s", max_lifetime_s),
@@ -144,13 +151,51 @@ class TuneAPI:
     def _get_run_data(self, run_id: str) -> dict[str, Any]:
         return self._http.request("GET", f"/v1/tune/runs/{run_id}")
 
-    def list_runs(self, limit: int = 20, cursor: str | None = None) -> dict[str, Any]:
+    def list_runs(
+        self, limit: int = 20, cursor: str | None = None, project: str | None = None
+    ) -> dict[str, Any]:
         params: dict[str, Any] = {"limit": limit}
         if cursor:
             params["cursor"] = cursor
+        if project:
+            params["project"] = project
         page = self._http.request("GET", "/v1/tune/runs", params=params)
         page["runs"] = [Run(self, item) for item in page["runs"]]
         return page
 
     def stop_run(self, run_id: str) -> Run:
         return Run(self, self._http.request("POST", f"/v1/tune/runs/{run_id}/stop"))
+
+    def list_checkpoints(self, run_id: str | None = None, project: str | None = None) -> list[dict[str, Any]]:
+        """Saved adapters and training state, for one run or for a project (default "default")."""
+        if run_id:
+            return self._http.request("GET", f"/v1/tune/runs/{run_id}/checkpoints")["checkpoints"]
+        params = {"project": project} if project else None
+        return self._http.request("GET", "/v1/tune/checkpoints", params=params)["checkpoints"]
+
+    def checkpoint_links(self, run_id: str, checkpoint_id: str) -> dict[str, Any]:
+        """Signed download links for a checkpoint's files. They expire after an hour."""
+        return self._http.request("POST", f"/v1/tune/runs/{run_id}/checkpoints/{checkpoint_id}/download")
+
+    def download_checkpoint(self, run_id: str, checkpoint_id: str, dest: str | Path = ".") -> list[Path]:
+        """Download a checkpoint's files into `dest` and check their SHA-256."""
+        links = self.checkpoint_links(run_id, checkpoint_id)
+        directory = Path(dest)
+        directory.mkdir(parents=True, exist_ok=True)
+        saved = []
+        with httpx.Client(timeout=httpx.Timeout(60.0, read=600.0)) as client:
+            for file in links["files"]:
+                target = directory / Path(file["name"]).name
+                digest = hashlib.sha256()
+                with client.stream("GET", file["url"]) as response:
+                    if response.status_code != 200:
+                        raise FeynError(response.status_code, f"download of {file['name']} failed")
+                    with target.open("wb") as handle:
+                        for chunk in response.iter_bytes(1 << 20):
+                            digest.update(chunk)
+                            handle.write(chunk)
+                if file.get("sha256") and digest.hexdigest() != file["sha256"]:
+                    target.unlink()
+                    raise FeynError(502, f"{file['name']} failed its checksum", hint="Retry the download.")
+                saved.append(target)
+        return saved

@@ -33,6 +33,7 @@ class ServiceClient:
         budget_usd: float | None = None,
         idle_timeout_s: int | None = None,
         max_lifetime_s: int | None = None,
+        project: str | None = None,
         quiet: bool = False,
     ):
         self.api = TuneAPI(HTTPClient(api_key, base_url))
@@ -40,6 +41,7 @@ class ServiceClient:
         self.budget_usd = float(budget) if budget is not None else None
         self.idle_timeout_s = idle_timeout_s
         self.max_lifetime_s = max_lifetime_s
+        self.project = project or os.environ.get("FEYN_PROJECT")
         self._progress = None if quiet else _print_progress
         self.runs: dict[str, Run] = {}
 
@@ -54,6 +56,7 @@ class ServiceClient:
                 lora_rank=rank,
                 idle_timeout_s=self.idle_timeout_s,
                 max_lifetime_s=self.max_lifetime_s,
+                project=self.project,
             )
             self.runs[base_model] = run
         elif run.lora_rank != rank:

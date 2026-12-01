@@ -138,6 +138,27 @@ and stops all of them when the `with` block ends. Save adapters with
 To cap a run's spend, pass `budget_usd`: `tune.ServiceClient(budget_usd=10)`. A run also
 stops on its own after a while with no calls, so a crashed script doesn't keep billing.
 
+Every run belongs to a project. Pass `project="inbox-triage"` to `ServiceClient` (or set
+`FEYN_PROJECT`). Runs without one go to the workspace's `default` project. The project's
+Training tab in the dashboard lists its runs and checkpoints.
+
+## Checkpoints
+
+Weights you save with `save_weights_for_sampler` (adapters) or `save_state` (training state)
+are copied to Feyn storage and kept after the run stops. List and download them:
+
+```python
+from feyn import tune
+
+api = tune.ServiceClient().api
+for checkpoint in api.list_checkpoints(run_id="run_..."):
+    print(checkpoint["id"], checkpoint["status"], checkpoint["size_bytes"])
+api.download_checkpoint("run_...", "sampler_weights/final", "adapter/")
+```
+
+Adapters download as `adapter_config.json` and `adapter_model.safetensors`, the PEFT format.
+Downloads check each file's SHA-256.
+
 ## CLI
 
 The `feyn` command manages runs from a terminal. Add `--json` to any command for the raw
@@ -146,12 +167,14 @@ API response.
 ```console
 $ feyn tune models ls
 $ feyn tune estimate Qwen/Qwen3.5-9B --train-tokens 2000000
-$ feyn tune runs ls
+$ feyn tune runs ls --project default
 ID                                    MODEL            STATUS   SPEND  CREATED
 run_d37be6eff5c8fece1ba5208665d37119  Qwen/Qwen3.5-9B  stopped  $1.86  2026-12-01 19:52
 $ feyn tune runs get run_d37be6eff5c8fece1ba5208665d37119
 $ feyn tune runs metrics run_d37be6eff5c8fece1ba5208665d37119 --event eval
 $ feyn tune runs stop run_d37be6eff5c8fece1ba5208665d37119
+$ feyn tune checkpoints ls --run run_d37be6eff5c8fece1ba5208665d37119
+$ feyn tune checkpoints download run_d37be6eff5c8fece1ba5208665d37119 sampler_weights/final -o adapter/
 ```
 
 ## Errors
