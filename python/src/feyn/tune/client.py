@@ -70,6 +70,7 @@ class TinkerConnection:
         self._session_id: str | None = None
         self._stop = threading.Event()
         self._sampling_seq = itertools.count()
+        self._model_seq = itertools.count()
 
     def request(
         self, method: str, path: str, *, timeout: float | None = None, **kwargs: Any
@@ -140,6 +141,7 @@ class TinkerConnection:
         }
         body = {
             "session_id": self.session_id,
+            "model_seq_id": next(self._model_seq),
             "base_model": base_model,
             "lora_config": lora,
             "model_role": "policy",

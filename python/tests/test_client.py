@@ -118,6 +118,7 @@ def test_sft_step_and_sample(box):
     calls = dict(box.calls)
     assert calls["create_model"]["lora_config"]["rank"] == 32
     assert calls["create_model"]["session_id"] == "session_1"
+    assert calls["create_model"]["model_seq_id"] == 0
     seq_ids = [
         body["seq_id"] for path, body in box.calls if path in ("optim_step", "save_weights_for_sampler")
     ]
