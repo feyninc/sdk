@@ -9,10 +9,10 @@ Install on macOS and Linux:
 curl -fsSL https://feyn.ai/install.sh | sh
 ```
 
-Or build it from source:
+Or with Cargo:
 
 ```bash
-cargo install --git https://github.com/feyninc/sdk feyn-cli
+cargo install feyn-cli
 ```
 
 Set your key and list the models you can train:

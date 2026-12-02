@@ -1,0 +1,30 @@
+# Publishes the `feyn-cli` crate (binary `feyn`) to crates.io. Called by release.yml after
+# the GitHub release is announced.
+name: Publish to crates.io
+
+on:
+  workflow_call:
+    inputs:
+      plan:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ fromJson(inputs.plan).announcement_tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Check the version matches the tag
+        run: |
+          version="$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "feyn-cli") | .version')"
+          [ "v$version" = "$TAG" ] || { echo "feyn-cli is $version, tag is $TAG"; exit 1; }
+      - name: Publish
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+        run: cargo publish -p feyn-cli --locked

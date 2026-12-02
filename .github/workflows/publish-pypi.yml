@@ -1,0 +1,35 @@
+# Builds feyn-sdk from python/ and publishes it to PyPI. Called by release.yml after the
+# GitHub release is announced.
+name: Publish to PyPI
+
+on:
+  workflow_call:
+    inputs:
+      plan:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ fromJson(inputs.plan).announcement_tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Check the version matches the tag
+        working-directory: python
+        run: |
+          version="$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml)"
+          [ "v$version" = "$TAG" ] || { echo "pyproject.toml is $version, tag is $TAG"; exit 1; }
+      - name: Build
+        working-directory: python
+        run: uv build
+      - name: Publish
+        working-directory: python
+        env:
+          UV_PUBLISH_TOKEN: ${{ secrets.PYPI_API_TOKEN }}
+        run: uv publish
