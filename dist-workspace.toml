@@ -17,5 +17,7 @@ install-updater = false
 unix-archive = ".tar.gz"
 # Build every artifact on pull requests too, so a broken build shows up before a tag
 pr-run-mode = "upload"
+# Publish feyn-sdk to PyPI before the GitHub release is announced
+publish-jobs = ["./publish-pypi"]
 # Copy each release to R2, where feyn.ai/install.sh downloads it from
 post-announce-jobs = ["./publish-r2"]
