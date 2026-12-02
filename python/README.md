@@ -70,19 +70,16 @@ tokens = [...]  # a tokenized training example
 with tune.ServiceClient() as service:  # stops the run on exit
     trainer = service.create_lora_training_client("Qwen/Qwen3.5-9B", rank=32)
 
-    batch = [
-        Datum(
-            ModelInput.from_ints(tokens[:-1]),
-            {"target_tokens": tokens[1:], "weights": [1.0] * (len(tokens) - 1)},
-        )
-    ]
+    batch = [Datum(
+        ModelInput.from_ints(tokens[:-1]),
+        {"target_tokens": tokens[1:], "weights": [1.0] * (len(tokens) - 1)},
+    )]
     trainer.forward_backward(batch, loss_fn="cross_entropy").result()
     trainer.optim_step(AdamParams(learning_rate=1e-4)).result()
 
     sampler = trainer.save_weights_and_get_sampling_client()
-    out = sampler.sample(
-        ModelInput.from_ints(tokens[:32]), num_samples=1, sampling_params=SamplingParams(max_tokens=64)
-    ).result()
+    out = sampler.sample(ModelInput.from_ints(tokens[:32]), num_samples=1,
+                         sampling_params=SamplingParams(max_tokens=64)).result()
     print(out.sequences[0].tokens)
 ```
 
@@ -104,9 +101,10 @@ train, heldout = split_heldout(rows, fraction=0.03)
 with tune.ServiceClient() as service:
     trainer = service.create_lora_training_client("Qwen/Qwen3.5-9B")
     run = service.runs["Qwen/Qwen3.5-9B"]
-    result = train_sft(trainer, "Qwen/Qwen3.5-9B", train, heldout, SFTConfig(max_train_seconds=1200), run=run)
+    result = train_sft(trainer, "Qwen/Qwen3.5-9B", train, heldout,
+                       SFTConfig(max_train_seconds=1200), run=run)
 
-print(result.heldout_nll)  # [(step, nll), ...]
+print(result.heldout_nll)   # [(step, nll), ...]
 print(result.adapter_path)  # tinker://... saved adapter
 ```
 
@@ -167,8 +165,21 @@ Downloads check each file's SHA-256.
 
 ## CLI
 
-The `feyn` command manages runs from a terminal. Add `--json` to any command for the raw
-API response, and `--help` to see its options.
+The `feyn` command manages runs from a terminal. It is a single binary and doesn't need
+Python. On macOS and Linux:
+
+```bash
+curl --proto '=https' --tlsv1.2 -LsSf https://github.com/feyninc/sdk/releases/latest/download/feyn-cli-installer.sh | sh
+```
+
+On Windows:
+
+```powershell
+powershell -ExecutionPolicy Bypass -c "irm https://github.com/feyninc/sdk/releases/latest/download/feyn-cli-installer.ps1 | iex"
+```
+
+It reads your key from `FEYN_API_KEY`. Add `--json` to any command for the raw API response,
+and `--help` to see its options.
 
 List models and their context lengths:
 

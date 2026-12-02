@@ -165,8 +165,21 @@ Downloads check each file's SHA-256.
 
 ## CLI
 
-The `feyn` command manages runs from a terminal. Add `--json` to any command for the raw
-API response, and `--help` to see its options.
+The `feyn` command manages runs from a terminal. It is a single binary and doesn't need
+Python. On macOS and Linux:
+
+```bash
+curl --proto '=https' --tlsv1.2 -LsSf https://github.com/feyninc/sdk/releases/latest/download/feyn-cli-installer.sh | sh
+```
+
+On Windows:
+
+```powershell
+powershell -ExecutionPolicy Bypass -c "irm https://github.com/feyninc/sdk/releases/latest/download/feyn-cli-installer.ps1 | iex"
+```
+
+It reads your key from `FEYN_API_KEY`. Add `--json` to any command for the raw API response,
+and `--help` to see its options.
 
 List models and their context lengths:
 

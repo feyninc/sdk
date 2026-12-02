@@ -12,7 +12,8 @@ Please also read the [AI policy](AI_POLICY.md) and the [code of conduct](CODE_OF
 
 ## Setup
 
-The Python package lives in `python/`. We use [uv](https://docs.astral.sh/uv/).
+The Python package lives in `python/` and uses [uv](https://docs.astral.sh/uv/). The `feyn`
+command line lives in `cli/` and is written in Rust.
 
 ```bash
 git clone https://github.com/feyninc/sdk.git
@@ -31,9 +32,17 @@ uv run ty check
 uv run pytest
 ```
 
+For the CLI, run these from the repo root:
+
+```bash
+cargo fmt --check
+cargo clippy --all-targets -- -D warnings
+cargo test
+```
+
 `pytest` runs the tests in parallel with pytest-xdist. Unit tests never touch the network
 or a GPU. They run the clients against fake servers
-built on `httpx.MockTransport` (see `tests/test_client.py`). To try a change against the
+built on `httpx.MockTransport` (see `tests/test_client.py`); the CLI tests use `mockito`. To try a change against the
 real API, set `FEYN_API_KEY` and run a small script with a low `budget_usd`. Don't add tests
 that spend money.
 
@@ -46,6 +55,8 @@ that spend money.
 - **Write it yourself.** Don't copy code from other SDKs or training frameworks, even with
   small edits. Matching an API's behavior is fine; copying its implementation isn't.
 - **Errors tell the user what to do.** Raise `FeynError` with a stable `code` and a `hint`.
+- **Keep the CLI in step.** A new `/v1/tune` route the CLI should expose gets a command in
+  `cli/src/lib.rs`, with the same `--json` output as the API response.
 - **Type everything.** Annotate every function, tests included; `ty check` and ruff's `ANN`
   rules must pass without ignores. Give public functions a short docstring that says what
   they return.

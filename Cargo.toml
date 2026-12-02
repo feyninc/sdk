@@ -1,0 +1,7 @@
+[workspace]
+members = ["cli"]
+resolver = "2"
+
+[profile.dist]
+inherits = "release"
+lto = "thin"
