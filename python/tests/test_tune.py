@@ -33,7 +33,7 @@ class FakeGateway:
                 "stage": "installing",
                 "base_model": body["base_model"],
                 "lora_rank": body["lora_rank"],
-                "tinker_base_url": f"https://api.example/v1/tune/runs/run_{len(self.runs) + 1}",
+                "training_url": f"https://api.example/v1/tune/runs/run_{len(self.runs) + 1}",
                 "idempotency_key": request.headers["idempotency-key"],
             }
             self.runs[run["id"]] = run

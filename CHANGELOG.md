@@ -4,6 +4,12 @@ All notable changes to `feyn-sdk` are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [semantic versioning](https://semver.org/).
 
+## 0.1.1
+
+- Checkpoint paths are `feyn://<run_id>/<kind>/<name>`. Paths from 0.1.0 still load.
+- `feyn.tune.Connection` replaces `TinkerConnection` (the old name still works), `Run.training_url`
+  replaces `tinker_base_url`, and training-server errors have the code `training_error`.
+
 ## [0.1.0]
 
 First release.

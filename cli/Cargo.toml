@@ -1,6 +1,6 @@
 [package]
 name = "feyn-cli"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 rust-version = "1.88"
 description = "Command line for the Feyn platform: train LoRA adapters and manage runs and checkpoints"

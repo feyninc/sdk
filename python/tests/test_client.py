@@ -7,7 +7,7 @@ import pytest
 
 from feyn import FeynError
 from feyn.tune import _proto
-from feyn.tune.client import TinkerConnection
+from feyn.tune.client import Connection
 from feyn.tune.types import AdamParams, Datum, ModelInput, SamplingParams
 
 
@@ -104,7 +104,7 @@ def datum(tokens: list[int]) -> Datum:
 
 
 def test_sft_step_and_sample(box: FakeBox) -> None:
-    conn = TinkerConnection("https://api.example/v1/tune/runs/run_1", "fn_test")
+    conn = Connection("https://api.example/v1/tune/runs/run_1", "fn_test")
     tc = conn.create_lora_training_client("Qwen/Qwen3.5-9B", rank=32)
     fwd = tc.forward_backward([datum([1, 2, 3]), datum([4, 5])])
     opt = tc.optim_step(AdamParams(learning_rate=1e-4))
@@ -129,7 +129,7 @@ def test_sft_step_and_sample(box: FakeBox) -> None:
 
 
 def test_failed_future_raises(box: FakeBox) -> None:
-    conn = TinkerConnection("https://api.example/v1/tune/runs/run_1", "fn_test")
+    conn = Connection("https://api.example/v1/tune/runs/run_1", "fn_test")
     box.timeouts_left = 0
     box.futures["9"] = "fail"
     with pytest.raises(FeynError, match="bad batch"):
