@@ -1,6 +1,6 @@
 """Managed-job entry point; the training server runs it next to the GPU.
 
-FEYN_JOB=<JSON spec> FEYN_TINKER_URL=<Tinker API URL> python -m feyn.tune.recipes.job
+FEYN_JOB=<JSON spec> FEYN_TRAINING_URL=<training server URL> python -m feyn.tune.recipes.job
 """
 
 import json
@@ -32,7 +32,7 @@ def write_state(**state: Any) -> None:
 
 
 def main() -> None:
-    from feyn.tune.client import TinkerConnection
+    from feyn.tune.client import Connection
     from feyn.tune.recipes import SFTConfig, load_conversations, split_heldout, train_sft
 
     spec = json.loads(os.environ["FEYN_JOB"])
@@ -63,7 +63,7 @@ def main() -> None:
         else:
             raise ValueError(f"unknown recipe {recipe!r}")
         config = SFTConfig(**{k: spec[k] for k in SFT_FIELDS if spec.get(k) is not None})
-        connection = TinkerConnection(os.environ["FEYN_TINKER_URL"])
+        connection = Connection(os.environ.get("FEYN_TRAINING_URL") or os.environ["FEYN_TINKER_URL"])
         training_client = connection.create_lora_training_client(base_model, rank)
         write_state(status="running")
         result = train_sft(training_client, base_model, train, held, config, log)

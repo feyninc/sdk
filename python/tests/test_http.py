@@ -91,9 +91,9 @@ def test_error_message_includes_hint() -> None:
             ("model_seq_id is required", "invalid_request"),
         ),
         ({"error": {"message": "rank too high", "code": "bad_rank"}}, ("rank too high", "bad_rank")),
-        ({"detail": "session not found"}, ("session not found", "tinker_error")),
+        ({"detail": "session not found"}, ("session not found", "training_error")),
     ],
 )
-def test_tinker_errors(body: dict[str, Any], expected: tuple[str, str]) -> None:
+def test_training_errors(body: dict[str, Any], expected: tuple[str, str]) -> None:
     error = _error(httpx.Response(400, json=body))
     assert (error.message, error.code) == expected

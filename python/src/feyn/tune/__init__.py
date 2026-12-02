@@ -8,7 +8,7 @@
 
 from feyn.tune import types
 from feyn.tune._api import Run, TuneAPI
-from feyn.tune.client import APIFuture, SamplingClient, TinkerConnection, TrainingClient
+from feyn.tune.client import APIFuture, Connection, SamplingClient, TrainingClient
 from feyn.tune.service_client import ServiceClient
 from feyn.tune.types import (
     AdamParams,
@@ -23,6 +23,7 @@ __all__ = [
     "APIFuture",
     "AdamParams",
     "Client",
+    "Connection",
     "Datum",
     "EncodedTextChunk",
     "ModelInput",
@@ -31,7 +32,6 @@ __all__ = [
     "SamplingParams",
     "ServiceClient",
     "TensorData",
-    "TinkerConnection",
     "TrainingClient",
     "TuneAPI",
     "types",

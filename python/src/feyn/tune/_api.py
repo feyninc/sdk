@@ -10,7 +10,7 @@ import httpx
 from feyn._http import FeynError, HTTPClient
 
 if TYPE_CHECKING:
-    from feyn.tune.client import TinkerConnection
+    from feyn.tune.client import Connection
 
 TERMINAL = ("stopped", "failed")
 
@@ -31,6 +31,12 @@ class Run:
             return self.__dict__["data"][name]
         except KeyError:
             raise AttributeError(name) from None
+
+    @property
+    def training_url(self) -> str:
+        """The run's training-server URL (Tinker-compatible API)."""
+        data = self.__dict__["data"]
+        return data.get("training_url") or data["tinker_base_url"]
 
     def __repr__(self) -> str:
         return f"Run(id={self.id!r}, status={self.status!r}, stage={self.data.get('stage')!r})"
@@ -98,12 +104,12 @@ class Run:
         self.data = self._api._http.request("POST", f"/v1/tune/runs/{self.id}/stop")
         return self
 
-    def connection(self) -> "TinkerConnection":
-        """The Tinker-protocol session for this run."""
+    def connection(self) -> "Connection":
+        """The training-server session for this run."""
         if self._connection is None:
-            from feyn.tune.client import TinkerConnection
+            from feyn.tune.client import Connection
 
-            self._connection = TinkerConnection(self.tinker_base_url, self._api._http.api_key)
+            self._connection = Connection(self.training_url, self._api._http.api_key)
         return self._connection
 
 

@@ -128,7 +128,7 @@ with tune.ServiceClient() as service:
     result = train_sft(trainer, "Qwen/Qwen3.5-9B", train, heldout, SFTConfig(max_train_seconds=1200), run=run)
 
 print(result.heldout_nll)  # [(step, nll), ...]
-print(result.adapter_path)  # tinker://... saved adapter
+print(result.adapter_path)  # feyn://<run_id>/sampler_weights/final
 ```
 
 ### Checkpoints

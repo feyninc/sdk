@@ -1,10 +1,10 @@
-"""Tinker-protocol clients for a training server: sessions, futures, training and sampling.
+"""Clients for a run's training server: sessions, futures, training and sampling.
 
-The server exposes the Tinker HTTP API (`/api/v1/...`). Every call is submitted at once and
+The server speaks the Tinker-compatible HTTP API (`/api/v1/...`). Every call is submitted at once and
 returns an `APIFuture`; `.result()` long-polls `retrieve_future`. Calls on one
 `TrainingClient` carry increasing `seq_id`s, so the server applies them in submission order:
 
-    conn = TinkerConnection(run.tinker_base_url, api_key)
+    conn = Connection(run.training_url, api_key)
     tc = conn.create_lora_training_client("Qwen/Qwen3.5-9B", rank=32)
     fwd = tc.forward_backward(batch, "cross_entropy")
     opt = tc.optim_step(AdamParams(learning_rate=2e-4))
@@ -57,11 +57,11 @@ def _error(response: httpx.Response) -> FeynError:
     if isinstance(error, str) and isinstance(body.get("message"), str):
         return FeynError(response.status_code, body["message"], error)
     message = detail if isinstance(detail, str) else str(detail or error or response.reason_phrase)
-    return FeynError(response.status_code, message, "tinker_error")
+    return FeynError(response.status_code, message, "training_error")
 
 
-class TinkerConnection:
-    """One Tinker session on a training server: HTTP, the session id and its heartbeat."""
+class Connection:
+    """One session on a run's training server: HTTP, the session id and its heartbeat."""
 
     def __init__(self, base_url: str, api_key: str | None = None, timeout: float = 60) -> None:
         headers = {"User-Agent": f"feyn-python/{__version__}"}
@@ -155,7 +155,7 @@ class TinkerConnection:
     def create_sampling_client(
         self, base_model: str | None = None, model_path: str | None = None
     ) -> "SamplingClient":
-        """A sampler for the base model, or for saved sampler weights (`tinker://...`)."""
+        """A sampler for the base model, or for saved sampler weights (`feyn://<run_id>/sampler_weights/<name>`)."""
         if (base_model is None) == (model_path is None):
             raise ValueError("pass exactly one of base_model or model_path")
         body = {
@@ -178,9 +178,7 @@ class TinkerConnection:
 class APIFuture(Generic[T]):
     """A submitted request. `result()` blocks until the server finishes it."""
 
-    def __init__(
-        self, conn: TinkerConnection, request_id: str, decode: Callable[[Any], T], proto: bool
-    ) -> None:
+    def __init__(self, conn: Connection, request_id: str, decode: Callable[[Any], T], proto: bool) -> None:
         self.request_id = str(request_id)
         self._conn = conn
         self._decode = decode
@@ -218,7 +216,7 @@ class APIFuture(Generic[T]):
                     time.sleep(1)
                     continue
                 if isinstance(value, dict) and "error" in value:
-                    raise FeynError(400, str(value["error"]), "tinker_error")
+                    raise FeynError(400, str(value["error"]), "training_error")
             self._value, self._done = self._decode(value), True
             return self._value
 
@@ -255,7 +253,7 @@ def _sample_output(value: Any) -> SampleResponse:
 class TrainingClient:
     """A LoRA adapter being trained on the server (Tinker's `TrainingClient`)."""
 
-    def __init__(self, conn: TinkerConnection, model_id: str, base_model: str, rank: int) -> None:
+    def __init__(self, conn: Connection, model_id: str, base_model: str, rank: int) -> None:
         self.connection = conn
         self.model_id = model_id
         self.base_model = base_model
@@ -321,7 +319,7 @@ class TrainingClient:
         return self.load_state(path, optimizer=True)
 
     def save_weights_for_sampler(self, name: str) -> APIFuture[SaveWeightsForSamplerResponse]:
-        """Save the adapter for sampling; the result's `path` is a `tinker://` URI."""
+        """Save the adapter for sampling; the result's `path` is `feyn://<run_id>/sampler_weights/<name>`."""
         return self._submit(
             "save_weights_for_sampler",
             {"path": name, "type": "save_weights_for_sampler"},
@@ -342,7 +340,7 @@ class TrainingClient:
             lambda value: SaveWeightsForSamplerResponse(value.get("path"), value.get("sampling_session_id")),
         ).result()
         if not saved.sampling_session_id:
-            raise FeynError(500, "the server did not return a sampling session", "tinker_error")
+            raise FeynError(500, "the server did not return a sampling session", "training_error")
         return SamplingClient(self.connection, saved.sampling_session_id)
 
     def create_sampling_client(self, model_path: str) -> "SamplingClient":
@@ -360,7 +358,7 @@ class TrainingClient:
 class SamplingClient:
     """Generates from the base model or a saved adapter (Tinker's `SamplingClient`)."""
 
-    def __init__(self, conn: TinkerConnection, sampling_session_id: str) -> None:
+    def __init__(self, conn: Connection, sampling_session_id: str) -> None:
         self.connection = conn
         self.sampling_session_id = sampling_session_id
         self._seq = itertools.count()
@@ -402,3 +400,6 @@ class _Mapped(APIFuture[T]):
 
     def done(self) -> bool:
         return self._inner.done()
+
+
+TinkerConnection = Connection  # feyn-sdk 0.1.0 name
