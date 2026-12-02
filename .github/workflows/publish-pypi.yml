@@ -9,8 +9,7 @@ on:
         required: true
         type: string
 
-permissions:
-  contents: read
+# Permissions come from the caller (release.yml grants publish jobs id-token and packages).
 
 jobs:
   publish:
