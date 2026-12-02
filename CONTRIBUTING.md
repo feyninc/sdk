@@ -52,9 +52,10 @@ GPU: the Python clients run against `httpx.MockTransport`, and the CLI against `
 
 To release, bump `python/src/feyn/_version.py`, `python/pyproject.toml` and
 `cli/Cargo.toml`, move the `Unreleased` changelog entries under the new version, tag
-`vX.Y.Z`, and publish to PyPI. The tag builds the CLI binaries, and `publish-r2.yml` copies
-them to R2 for feyn.ai/install.sh (it needs the `FEYN_R2_ACCESS_KEY_ID` and
-`FEYN_R2_SECRET_ACCESS_KEY` repository secrets).
+`vX.Y.Z`. The tag builds the CLI binaries and creates the GitHub release, then publishes
+`feyn-sdk` to PyPI (`PYPI_API_TOKEN`), `feyn-cli` to crates.io (`CARGO_REGISTRY_TOKEN`), and
+copies the binaries to R2 for feyn.ai/install.sh (`FEYN_R2_ACCESS_KEY_ID`,
+`FEYN_R2_SECRET_ACCESS_KEY`).
 
 ## License
 

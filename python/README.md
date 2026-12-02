@@ -160,6 +160,8 @@ On Windows:
 irm https://feyn.ai/install.ps1 | iex
 ```
 
+Or with Cargo: `cargo install feyn-cli`.
+
 It reads your key from `FEYN_API_KEY`. Add `--json` to any command for the raw API response,
 and `--help` to see its options.
 
