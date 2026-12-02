@@ -134,3 +134,10 @@ def test_failed_future_raises(box: FakeBox) -> None:
     box.futures["9"] = "fail"
     with pytest.raises(FeynError, match="bad batch"):
         conn.future("9", lambda value: value).result()
+
+
+def test_tinker_connection_alias() -> None:
+    import feyn.tune
+
+    assert feyn.tune.TinkerConnection is feyn.tune.Connection
+    assert "TinkerConnection" not in feyn.tune.__all__

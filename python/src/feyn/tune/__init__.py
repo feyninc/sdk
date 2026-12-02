@@ -9,6 +9,7 @@
 from feyn.tune import types
 from feyn.tune._api import Run, TuneAPI
 from feyn.tune.client import APIFuture, Connection, SamplingClient, TrainingClient
+from feyn.tune.client import TinkerConnection as TinkerConnection  # feyn-sdk 0.1.0 name
 from feyn.tune.service_client import ServiceClient
 from feyn.tune.types import (
     AdamParams,

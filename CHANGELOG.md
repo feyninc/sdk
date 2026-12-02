@@ -4,6 +4,10 @@ All notable changes to `feyn-sdk` are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [semantic versioning](https://semver.org/).
 
+## 0.1.2
+
+- `from feyn.tune import TinkerConnection` works again. 0.1.1 dropped it by mistake.
+
 ## 0.1.1
 
 - Checkpoint paths are `feyn://<run_id>/<kind>/<name>`. Paths from 0.1.0 still load.
