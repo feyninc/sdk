@@ -34,7 +34,7 @@ def _sample_output(tokens: list[int]) -> bytes:
 
 
 class FakeBox:
-    """The Tinker endpoints of a training server, enough for one SFT step and a sample."""
+    """The endpoints of a training server, enough for one SFT step and a sample."""
 
     def __init__(self) -> None:
         self.calls: list[tuple[str, Any]] = []
@@ -134,10 +134,3 @@ def test_failed_future_raises(box: FakeBox) -> None:
     box.futures["9"] = "fail"
     with pytest.raises(FeynError, match="bad batch"):
         conn.future("9", lambda value: value).result()
-
-
-def test_tinker_connection_alias() -> None:
-    import feyn.tune
-
-    assert feyn.tune.TinkerConnection is feyn.tune.Connection
-    assert "TinkerConnection" not in feyn.tune.__all__

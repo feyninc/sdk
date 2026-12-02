@@ -1,13 +1,13 @@
 [project]
 name = "feyn-sdk"
-version = "0.1.2"
+version = "0.2.0"
 description = "Python SDK for the Feyn platform: traces and scores (feyn.trace) and LoRA training (feyn.tune)"
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
 authors = [{ name = "Feyn", email = "hello@feyn.ai" }]
-keywords = ["observability", "tracing", "fine-tuning", "lora", "llm", "training", "tinker", "feyn"]
+keywords = ["observability", "tracing", "fine-tuning", "lora", "llm", "training", "feyn"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",

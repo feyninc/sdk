@@ -4,15 +4,16 @@ All notable changes to `feyn-sdk` are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [semantic versioning](https://semver.org/).
 
-## 0.1.2
+## 0.2.0
 
-- `from feyn.tune import TinkerConnection` works again. 0.1.1 dropped it by mistake.
+- Breaking: the 0.1.0 names are gone. Use `feyn.tune.Connection`, `Run.training_url` and the
+  `FEYN_TRAINING_URL` recipe variable. Checkpoint paths are `feyn://<run_id>/<kind>/<name>`.
 
 ## 0.1.1
 
 - Checkpoint paths are `feyn://<run_id>/<kind>/<name>`. Paths from 0.1.0 still load.
-- `feyn.tune.Connection` replaces `TinkerConnection` (the old name still works), `Run.training_url`
-  replaces `tinker_base_url`, and training-server errors have the code `training_error`.
+- The connection class is `feyn.tune.Connection`, the run's server URL is `Run.training_url`, and
+  training-server errors have the code `training_error`.
 
 ## [0.1.0]
 
@@ -23,7 +24,7 @@ First release.
   up to 5,000 items per request.
 - `feyn.tune.ServiceClient`: create a training run (with an optional budget), wait until it is ready, and stop it on exit.
 - `TrainingClient` and `SamplingClient`: `forward_backward`, `forward`, `optim_step`, `save_state`,
-  `load_state`, `save_weights_for_sampler`, `sample` and `compute_logprobs` over the Tinker protocol.
+  `load_state`, `save_weights_for_sampler`, `sample` and `compute_logprobs` over the training protocol.
 - `feyn.tune.recipes`: chat renderers for Qwen3.5, `train_sft`, dataset loaders and a SWE-smith split.
 - `feyn`, a command line written in Rust and installed with `curl -fsSL https://feyn.ai/install.sh | sh`: `feyn tune models ls`, `feyn tune estimate`,
   `feyn tune runs ls|get|create|stop|metrics` and `feyn tune checkpoints ls|download`, with `--json`.

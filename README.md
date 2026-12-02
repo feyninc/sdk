@@ -30,7 +30,7 @@ terminal or an agent.
 
 - **Traces** (`feyn.trace`): record every model call with its messages, latency and cost,
   and score it, in a few lines.
-- **Training** (`feyn.tune`): Tinker-compatible LoRA training on GPUs Feyn manages, billed per
+- **Training** (`feyn.tune`): LoRA training on GPUs Feyn manages, billed per
   token. Save the adapter and download the weights; they're yours.
 
 ## Install
