@@ -40,16 +40,16 @@ you per token.
 ## Install
 
 ```bash
-uv add feyn-sdk
+uv pip install feyn-sdk
 ```
 
 Add the `recipes` extra for chat renderers, the SFT recipe and dataset loaders:
 
 ```bash
-uv add "feyn-sdk[recipes]"
+uv pip install "feyn-sdk[recipes]"
 ```
 
-With pip: `pip install feyn-sdk`. Python 3.11 or later.
+In a uv project, use `uv add feyn-sdk`. Without uv, use `pip install feyn-sdk`. Python 3.11 or later.
 
 Create an API key in the [Feyn dashboard](https://platform.feyn.ai) and export it:
 
