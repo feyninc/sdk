@@ -1,13 +1,13 @@
 [project]
 name = "feyn-sdk"
 version = "0.1.0"
-description = "Feyn Python SDK: feyn.tune, Tinker-style LoRA training on Feyn-managed GPUs"
+description = "Python SDK for the Feyn platform: traces and scores (feyn.trace) and LoRA training (feyn.tune)"
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
 authors = [{ name = "Feyn", email = "hello@feyn.ai" }]
-keywords = ["fine-tuning", "lora", "llm", "training", "tinker", "feyn"]
+keywords = ["observability", "tracing", "fine-tuning", "lora", "llm", "training", "tinker", "feyn"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
@@ -28,7 +28,7 @@ recipes = ["tokenizers>=0.20,<1", "huggingface_hub>=0.30", "pyarrow>=17"]
 
 [project.urls]
 Homepage = "https://feyn.ai"
-Documentation = "https://docs.feyn.ai/tune/overview"
+Documentation = "https://docs.feyn.ai"
 Repository = "https://github.com/feyninc/sdk"
 Changelog = "https://github.com/feyninc/sdk/blob/main/CHANGELOG.md"
 

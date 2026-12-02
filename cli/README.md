@@ -6,7 +6,7 @@ training runs, read their metrics, and download saved adapters.
 Install on macOS and Linux:
 
 ```bash
-curl --proto '=https' --tlsv1.2 -LsSf https://github.com/feyninc/sdk/releases/latest/download/feyn-cli-installer.sh | sh
+curl -fsSL https://feyn.ai/install.sh | sh
 ```
 
 Or build it from source:

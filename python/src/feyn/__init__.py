@@ -1,4 +1,4 @@
-"""Feyn Python SDK. Training lives in `feyn.tune`."""
+"""Feyn Python SDK. Traces and scores live in `feyn.trace`, training in `feyn.tune`."""
 
 from feyn._http import FeynError
 from feyn._version import __version__

@@ -41,7 +41,7 @@ cargo test
 CI runs the same checks, with Python 3.11, 3.12 and 3.13. Tests never touch the network or a
 GPU: the Python clients run against `httpx.MockTransport`, and the CLI against `mockito`.
 
-- **Keep the core small.** `feyn` and `feyn.tune` depend only on `httpx`. Anything heavier
+- **Keep the core small.** `feyn`, `feyn.trace` and `feyn.tune` depend only on `httpx`. Anything heavier
   goes behind the `[recipes]` extra.
 - **Match Tinker's API.** Client method names, arguments and return types follow Tinker's.
 - **Keep the CLI in step.** A `/v1/tune` route the CLI should expose gets a command in
@@ -52,7 +52,9 @@ GPU: the Python clients run against `httpx.MockTransport`, and the CLI against `
 
 To release, bump `python/src/feyn/_version.py`, `python/pyproject.toml` and
 `cli/Cargo.toml`, move the `Unreleased` changelog entries under the new version, tag
-`vX.Y.Z`, and publish to PyPI. The tag builds the CLI binaries.
+`vX.Y.Z`, and publish to PyPI. The tag builds the CLI binaries, and `publish-r2.yml` copies
+them to R2 for feyn.ai/install.sh (it needs the `FEYN_R2_ACCESS_KEY_ID` and
+`FEYN_R2_SECRET_ACCESS_KEY` repository secrets).
 
 ## License
 

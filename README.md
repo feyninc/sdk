@@ -2,39 +2,41 @@
 
 <img alt="Feyn SDK" src="assets/banner.png">
 
-<h3>Fine-tune open-weight models from your own training loop. Own the weights.</h3>
+<h3>The SDK for the Feyn platform.</h3>
 
 [![PyPI](https://img.shields.io/pypi/v/feyn-sdk.svg?color=C6531D)](https://pypi.org/project/feyn-sdk/)
 [![Python](https://img.shields.io/pypi/pyversions/feyn-sdk.svg?color=2F5A3C)](https://pypi.org/project/feyn-sdk/)
 [![CI](https://github.com/feyninc/sdk/actions/workflows/ci.yml/badge.svg)](https://github.com/feyninc/sdk/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache--2.0-1B1714.svg)](LICENSE)
-[![Docs](https://img.shields.io/badge/docs-docs.feyn.ai-C6531D.svg)](https://docs.feyn.ai/tune/overview)
+[![Docs](https://img.shields.io/badge/docs-docs.feyn.ai-C6531D.svg)](https://docs.feyn.ai)
 
 [Install](#install) ·
-[Quickstart](#quickstart) ·
-[Train on chat data](#train-on-chat-data) ·
-[Checkpoints](#checkpoints) ·
+[Traces](#traces) ·
+[Training](#training) ·
 [CLI](#cli) ·
 [Agents](#agents) ·
-[Docs](https://docs.feyn.ai/tune/overview)
+[Docs](https://docs.feyn.ai)
 
 </div>
 
 ---
 
-`feyn-sdk` is the Python SDK for [Feyn](https://feyn.ai). Its `feyn.tune` module trains LoRA
-adapters on open-weight models. You write the training loop in plain Python on your laptop;
-Feyn runs each `forward_backward`, `optim_step` and `sample` on GPUs it manages, and bills
-you per token.
+Connect to and use [Feyn](https://feyn.ai) from your code: send traces and scores from your
+app, and fine-tune open-weight models from your own training loop.
 
-- **Your loop, our GPUs.** Low-level primitives (`forward_backward`, `optim_step`,
-  `save_weights_for_sampler`, `sample`) let you write SFT, RL or anything in between.
-- **Tinker-compatible.** The clients follow Tinker's API, so loops written for Tinker port
-  with an import change.
-- **Pay per token.** No GPU-hours and no idle bill. Usage comes out of your workspace credits.
-- **You own the result.** Save the adapter, sample from it, and download the weights.
+| Language | Package | Status |
+|---|---|---|
+| Python | [`feyn-sdk`](python/) | Available |
+| TypeScript | | Planned |
+| Rust | | Planned |
 
-Models, prices and limits are in the [docs](https://docs.feyn.ai/tune/pricing).
+The `feyn` [CLI](#cli) and the [hosted MCP server](#agents) cover the same platform from a
+terminal or an agent.
+
+- **Traces** (`feyn.trace`): record every model call with its messages, latency and cost,
+  and score it, in a few lines.
+- **Training** (`feyn.tune`): Tinker-compatible LoRA training on GPUs Feyn manages, billed per
+  token. Save the adapter and download the weights; they're yours.
 
 ## Install
 
@@ -56,7 +58,31 @@ Create an API key in the [Feyn dashboard](https://platform.feyn.ai) and export i
 export FEYN_API_KEY=fn_...
 ```
 
-## Quickstart
+## Traces
+
+Wrap a model call to write its trace, then score it. `project` is a project key from the
+dashboard (or set `FEYN_PROJECT`):
+
+```python
+from openai import OpenAI
+import feyn.trace
+
+openai = OpenAI()
+traces = feyn.trace.Client(project="inbox-triage")
+messages = [{"role": "user", "content": "Subject: Invoice overdue ..."}]
+
+with traces.start("run_123:decide", messages, metadata={"customer": "acme"}) as trace:
+    response = openai.chat.completions.create(model="gpt-5", messages=messages)
+    trace.complete(response)  # appends the reply and records latency
+
+traces.score("run_123:decide", "correct", True)
+```
+
+The trace is written when the block ends, even if the call raises. To write one yourself, use
+`traces.write(trace_key, messages, output=..., latency_ms=...)`; `traces.write_batch(...)`
+writes thousands at once. See the [traces docs](https://docs.feyn.ai/observability/traces).
+
+## Training
 
 One SFT step and a sample, written by hand:
 
@@ -86,9 +112,10 @@ with tune.ServiceClient(project="quickstart") as service:  # stops the run on ex
 ```
 
 Every call returns a future, so you can queue the next batch while the GPU works on this one.
-Runs without a `project` go to the workspace's `default` project.
+Runs without a `project` go to the workspace's `default` project. Models and prices are in the
+[docs](https://docs.feyn.ai/tune/pricing).
 
-## Train on chat data
+### Train on chat data
 
 `feyn.tune.recipes` (install with `[recipes]`) turns chat data into training batches and runs
 a full SFT loop with held-out evaluation:
@@ -109,7 +136,7 @@ print(result.heldout_nll)  # [(step, nll), ...]
 print(result.adapter_path)  # tinker://... saved adapter
 ```
 
-## Checkpoints
+### Checkpoints
 
 Saved adapters and training state are kept after the run stops. Download an adapter in PEFT
 format, with each file's SHA-256 checked:
@@ -129,13 +156,13 @@ The `feyn` command manages runs from a terminal. It is a single binary and doesn
 Python. On macOS and Linux:
 
 ```bash
-curl --proto '=https' --tlsv1.2 -LsSf https://github.com/feyninc/sdk/releases/latest/download/feyn-cli-installer.sh | sh
+curl -fsSL https://feyn.ai/install.sh | sh
 ```
 
 On Windows:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -c "irm https://github.com/feyninc/sdk/releases/latest/download/feyn-cli-installer.ps1 | iex"
+irm https://feyn.ai/install.ps1 | iex
 ```
 
 It reads your key from `FEYN_API_KEY`. Add `--json` to any command for the raw API response,
