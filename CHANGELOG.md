@@ -24,7 +24,7 @@ First release.
   up to 5,000 items per request.
 - `feyn.tune.ServiceClient`: create a training run (with an optional budget), wait until it is ready, and stop it on exit.
 - `TrainingClient` and `SamplingClient`: `forward_backward`, `forward`, `optim_step`, `save_state`,
-  `load_state`, `save_weights_for_sampler`, `sample` and `compute_logprobs` over the training protocol.
+  `load_state`, `save_weights_for_sampler`, `sample` and `compute_logprobs` over the Tune API.
 - `feyn.tune.recipes`: chat renderers for Qwen3.5, `train_sft`, dataset loaders and a SWE-smith split.
 - `feyn`, a command line written in Rust and installed with `curl -fsSL https://feyn.ai/install.sh | sh`: `feyn tune models ls`, `feyn tune estimate`,
   `feyn tune runs ls|get|create|stop|metrics` and `feyn tune checkpoints ls|download`, with `--json`.

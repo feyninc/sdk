@@ -16,7 +16,7 @@ TERMINAL = ("stopped", "failed")
 
 
 class Run:
-    """A training run: one LoRA adapter on one base model, served through the training API.
+    """A training run: one LoRA adapter on one base model, served through the Tune API.
 
     Fields mirror `GET /v1/tune/runs/{id}`; call `refresh()` to update them.
     """
@@ -51,7 +51,7 @@ class Run:
         poll: float = 10,
         on_progress: Callable[["Run"], None] | None = None,
     ) -> "Run":
-        """Block until the run serves the training API."""
+        """Block until the run serves the Tune API."""
         deadline = time.monotonic() + timeout
         last_stage = None
         while True:

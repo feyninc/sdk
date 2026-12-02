@@ -1,6 +1,6 @@
 """Clients for a run's training server: sessions, futures, training and sampling.
 
-The server speaks the training HTTP API (`/api/v1/...`). Every call is submitted at once and
+The server speaks the Tune HTTP API (`/api/v1/...`). Every call is submitted at once and
 returns an `APIFuture`; `.result()` long-polls `retrieve_future`. Calls on one
 `TrainingClient` carry increasing `seq_id`s, so the server applies them in submission order:
 

@@ -1,4 +1,4 @@
-"""The protobuf wire format the training protocol uses for forward/backward and sampling.
+"""The protobuf wire format the Tune API uses for forward/backward and sampling.
 
 Hand-written for the few messages involved (field numbers from the
 server's schema), so feyn.tune needs no protobuf runtime:

@@ -30,7 +30,7 @@ terminal or an agent.
 
 - **Traces** (`feyn.trace`): record every model call with its messages, latency and cost,
   and score it, in a few lines.
-- **Training** (`feyn.tune`): LoRA training on GPUs Feyn manages, billed per
+- **Training** (`feyn.tune`): LoRA fine-tuning on GPUs Feyn manages via the Tune API, billed per
   token. Save the adapter and download the weights; they're yours.
 
 ## Install
@@ -133,16 +133,40 @@ print(result.adapter_path)  # feyn://<run_id>/sampler_weights/final
 
 ### Checkpoints
 
-Saved adapters and training state are kept after the run stops. Download an adapter in PEFT
-format, with each file's SHA-256 checked:
+Save training state (adapter + optimizer) to resume later, or save sampler weights for inference.
+Saved checkpoints are kept after the run stops and can be downloaded in PEFT format with each
+file's SHA-256 verified:
 
 ```python
 from feyn import tune
 
-api = tune.ServiceClient().api
+# Inside a training loop:
+saved = trainer.save_state("step-100").result()
+trainer.load_state(saved.path).result()  # resumes adapter + optimizer state
+
+adapter = trainer.save_weights_for_sampler("final").result()
+sampler = trainer.create_sampling_client(adapter.path)  # feyn://<run_id>/sampler_weights/final
+
+# List and download saved checkpoints:
+api = tune.Client()
 for checkpoint in api.list_checkpoints(run_id="run_..."):
     print(checkpoint["id"], checkpoint["status"])
 api.download_checkpoint("run_...", "sampler_weights/final", "adapter/")
+```
+
+### Models and cost estimates
+
+Use `feyn.tune.Client()` to list available models and estimate run costs before starting a GPU:
+
+```python
+from feyn import tune
+
+api = tune.Client()
+for model in api.list_models():
+    print(model["id"])
+
+estimate = api.estimate("Qwen/Qwen3.5-9B", train_tokens=2_000_000)
+print(estimate)
 ```
 
 ## CLI
