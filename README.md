@@ -34,18 +34,22 @@ you per token.
 - **Pay per token.** No GPU-hours and no idle bill. Usage comes out of your workspace credits.
 - **Scriptable.** The `feyn` CLI lists, inspects and stops runs, with `--json` for scripts
   and agents. Errors carry a stable `code` and a `hint`, and run creation is idempotent.
-- **Small.** The core needs only `httpx`. Recipes and MCP are optional extras.
+- **Small.** The core needs only `httpx`. Recipes are an optional extra.
 - **You own the result.** Save the adapter, sample from it, and keep the weights.
 
 ## Install
 
 ```bash
-pip install feyn-sdk                 # client only
-pip install "feyn-sdk[recipes]"      # + chat renderers, SFT recipe, dataset loaders
-pip install "feyn-sdk[mcp]"          # + `feyn mcp`, a local MCP server for agents
+uv add feyn-sdk
 ```
 
-Or with [uv](https://docs.astral.sh/uv/): `uv add "feyn-sdk[recipes]"`. Python 3.11 or later.
+Add the `recipes` extra for chat renderers, the SFT recipe and dataset loaders:
+
+```bash
+uv add "feyn-sdk[recipes]"
+```
+
+With pip: `pip install feyn-sdk`. Python 3.11 or later.
 
 Create an API key in the [Feyn dashboard](https://platform.feyn.ai) and export it:
 
@@ -162,19 +166,59 @@ Downloads check each file's SHA-256.
 ## CLI
 
 The `feyn` command manages runs from a terminal. Add `--json` to any command for the raw
-API response.
+API response, and `--help` to see its options.
 
-```console
-$ feyn tune models ls
-$ feyn tune estimate Qwen/Qwen3.5-9B --train-tokens 2000000
-$ feyn tune runs ls --project default
+List models and their context lengths:
+
+```bash
+feyn tune models ls
+```
+
+Price a job before you run it:
+
+```bash
+feyn tune estimate Qwen/Qwen3.5-9B --train-tokens 2000000
+```
+
+List your runs, newest first:
+
+```bash
+feyn tune runs ls --project default
+```
+
+```text
 ID                                    MODEL            STATUS   SPEND  CREATED
 run_d37be6eff5c8fece1ba5208665d37119  Qwen/Qwen3.5-9B  stopped  $1.86  2026-12-01 19:52
-$ feyn tune runs get run_d37be6eff5c8fece1ba5208665d37119
-$ feyn tune runs metrics run_d37be6eff5c8fece1ba5208665d37119 --event eval
-$ feyn tune runs stop run_d37be6eff5c8fece1ba5208665d37119
-$ feyn tune checkpoints ls --run run_d37be6eff5c8fece1ba5208665d37119
-$ feyn tune checkpoints download run_d37be6eff5c8fece1ba5208665d37119 sampler_weights/final -o adapter/
+```
+
+Show one run:
+
+```bash
+feyn tune runs get run_d37be6eff5c8fece1ba5208665d37119
+```
+
+Read its held-out evals:
+
+```bash
+feyn tune runs metrics run_d37be6eff5c8fece1ba5208665d37119 --event eval
+```
+
+Stop it:
+
+```bash
+feyn tune runs stop run_d37be6eff5c8fece1ba5208665d37119
+```
+
+List its checkpoints:
+
+```bash
+feyn tune checkpoints ls --run run_d37be6eff5c8fece1ba5208665d37119
+```
+
+Download the adapter:
+
+```bash
+feyn tune checkpoints download run_d37be6eff5c8fece1ba5208665d37119 sampler_weights/final -o adapter/
 ```
 
 ## Errors
@@ -193,23 +237,25 @@ except FeynError as error:
 
 ## Agents (MCP)
 
-`feyn mcp` runs an MCP server over stdio. Add it to Claude Code, Cursor or any MCP client:
+Feyn runs a hosted MCP server at `https://mcp.feyn.ai/mcp`. Connect any MCP client with your
+API key. For Claude Code:
+
+```bash
+claude mcp add --transport http feyn https://mcp.feyn.ai/mcp --header "Authorization: Bearer $FEYN_API_KEY"
+```
+
+For clients configured with JSON, such as Cursor:
 
 ```json
 {
   "mcpServers": {
     "feyn": {
-      "command": "uvx",
-      "args": ["--from", "feyn-sdk[mcp]", "feyn", "mcp"],
-      "env": {"FEYN_API_KEY": "fn_..."}
+      "url": "https://mcp.feyn.ai/mcp",
+      "headers": {"Authorization": "Bearer fn_..."}
     }
   }
 }
 ```
-
-Tools: `tune_list_models`, `tune_estimate`, `tune_start_job`, `tune_get_run`,
-`tune_list_runs`, `tune_get_metrics` and `tune_stop_run`. Tools return errors as data
-(`code`, `reason`, `hint`) instead of failing, so an agent can recover on its own.
 
 ## Contributing
 

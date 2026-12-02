@@ -30,7 +30,7 @@ class TrainOnWhat(StrEnum):
 class Tokenizer:
     """A Hugging Face `tokenizer.json`, without `transformers`."""
 
-    def __init__(self, tokenizer: Any):
+    def __init__(self, tokenizer: Any) -> None:
         self._tokenizer = tokenizer
 
     def encode(self, text: str, add_special_tokens: bool = False) -> list[int]:
@@ -116,7 +116,7 @@ class Qwen3_5Renderer:
     name = "qwen3_5"
     disables_thinking = False
 
-    def __init__(self, tokenizer: Tokenizer):
+    def __init__(self, tokenizer: Tokenizer) -> None:
         self.tokenizer = tokenizer
         (self._im_end,) = tokenizer.encode("<|im_end|>")
         (self._think_end,) = tokenizer.encode("</think>")

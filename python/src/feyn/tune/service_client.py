@@ -35,7 +35,7 @@ class ServiceClient:
         max_lifetime_s: int | None = None,
         project: str | None = None,
         quiet: bool = False,
-    ):
+    ) -> None:
         self.api = TuneAPI(HTTPClient(api_key, base_url))
         budget = budget_usd if budget_usd is not None else os.environ.get("FEYN_TUNE_BUDGET_USD")
         self.budget_usd = float(budget) if budget is not None else None

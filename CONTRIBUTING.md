@@ -27,10 +27,12 @@ Run these before you push. CI runs the same ones on Python 3.11, 3.12 and 3.13.
 ```bash
 uv run ruff check .
 uv run ruff format --check .
-uv run pytest -q
+uv run ty check
+uv run pytest
 ```
 
-Unit tests never touch the network or a GPU. They run the clients against fake servers
+`pytest` runs the tests in parallel with pytest-xdist. Unit tests never touch the network
+or a GPU. They run the clients against fake servers
 built on `httpx.MockTransport` (see `tests/test_client.py`). To try a change against the
 real API, set `FEYN_API_KEY` and run a small script with a low `budget_usd`. Don't add tests
 that spend money.
@@ -38,13 +40,15 @@ that spend money.
 ## Code
 
 - **Keep the core small.** `feyn` and `feyn.tune` depend only on `httpx`. Anything heavier
-  goes behind an extra (`[recipes]`, `[mcp]`) and is imported only where it is used.
+  goes behind an extra (`[recipes]`) and is imported only where it is used.
 - **Match Tinker's API.** Client method names, arguments and return types follow Tinker's,
   so existing training loops keep working. A change that breaks that needs an issue first.
 - **Write it yourself.** Don't copy code from other SDKs or training frameworks, even with
   small edits. Matching an API's behavior is fine; copying its implementation isn't.
 - **Errors tell the user what to do.** Raise `FeynError` with a stable `code` and a `hint`.
-- **Type every public function** and give it a short docstring that says what it returns.
+- **Type everything.** Annotate every function, tests included; `ty check` and ruff's `ANN`
+  rules must pass without ignores. Give public functions a short docstring that says what
+  they return.
 - **Comments explain why,** not what. Prefer a clear name to a comment.
 
 ## Pull requests

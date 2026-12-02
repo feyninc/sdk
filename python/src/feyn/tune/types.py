@@ -1,5 +1,6 @@
 """Tinker-compatible data types: what goes into and comes out of a training server."""
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
@@ -69,7 +70,7 @@ class TensorData:
         return list(self.data)
 
 
-@dataclass
+@dataclass(init=False)
 class Datum:
     """One training example. For cross-entropy, `loss_fn_inputs` holds `target_tokens`
     (int64, the next token at every input position) and `weights` (float32)."""
@@ -77,10 +78,13 @@ class Datum:
     model_input: ModelInput
     loss_fn_inputs: dict[str, TensorData]
 
-    def __post_init__(self) -> None:
+    def __init__(
+        self, model_input: ModelInput, loss_fn_inputs: Mapping[str, TensorData | list[int] | list[float]]
+    ) -> None:
+        self.model_input = model_input
         self.loss_fn_inputs = {
             name: value if isinstance(value, TensorData) else TensorData.from_list(value)
-            for name, value in self.loss_fn_inputs.items()
+            for name, value in loss_fn_inputs.items()
         }
 
 

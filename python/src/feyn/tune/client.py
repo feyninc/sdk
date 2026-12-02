@@ -16,7 +16,7 @@ import threading
 import time
 from collections.abc import Callable
 from dataclasses import asdict
-from typing import Any, Generic, TypeVar
+from typing import Any, Generic, TypeVar, cast
 
 import httpx
 
@@ -63,7 +63,7 @@ def _error(response: httpx.Response) -> FeynError:
 class TinkerConnection:
     """One Tinker session on a training server: HTTP, the session id and its heartbeat."""
 
-    def __init__(self, base_url: str, api_key: str | None = None, timeout: float = 60):
+    def __init__(self, base_url: str, api_key: str | None = None, timeout: float = 60) -> None:
         headers = {"User-Agent": f"feyn-python/{__version__}"}
         if api_key:
             headers["Authorization"] = f"Bearer {api_key}"
@@ -178,7 +178,9 @@ class TinkerConnection:
 class APIFuture(Generic[T]):
     """A submitted request. `result()` blocks until the server finishes it."""
 
-    def __init__(self, conn: TinkerConnection, request_id: str, decode: Callable[[Any], T], proto: bool):
+    def __init__(
+        self, conn: TinkerConnection, request_id: str, decode: Callable[[Any], T], proto: bool
+    ) -> None:
         self.request_id = str(request_id)
         self._conn = conn
         self._decode = decode
@@ -188,7 +190,7 @@ class APIFuture(Generic[T]):
 
     def result(self, timeout: float | None = None) -> T:
         if self._done:
-            return self._value  # type: ignore[return-value]
+            return cast(T, self._value)
         deadline = None if timeout is None else time.monotonic() + timeout
         headers = {"Accept": _proto.CONTENT_TYPE} if self._proto else {}
         while True:
@@ -253,7 +255,7 @@ def _sample_output(value: Any) -> SampleResponse:
 class TrainingClient:
     """A LoRA adapter being trained on the server (Tinker's `TrainingClient`)."""
 
-    def __init__(self, conn: TinkerConnection, model_id: str, base_model: str, rank: int):
+    def __init__(self, conn: TinkerConnection, model_id: str, base_model: str, rank: int) -> None:
         self.connection = conn
         self.model_id = model_id
         self.base_model = base_model
@@ -358,7 +360,7 @@ class TrainingClient:
 class SamplingClient:
     """Generates from the base model or a saved adapter (Tinker's `SamplingClient`)."""
 
-    def __init__(self, conn: TinkerConnection, sampling_session_id: str):
+    def __init__(self, conn: TinkerConnection, sampling_session_id: str) -> None:
         self.connection = conn
         self.sampling_session_id = sampling_session_id
         self._seq = itertools.count()
@@ -391,7 +393,7 @@ class SamplingClient:
 
 
 class _Mapped(APIFuture[T]):
-    def __init__(self, inner: APIFuture[Any], fn: Callable[[Any], T]):
+    def __init__(self, inner: APIFuture[Any], fn: Callable[[Any], T]) -> None:
         self._inner, self._fn = inner, fn
         self.request_id = inner.request_id
 

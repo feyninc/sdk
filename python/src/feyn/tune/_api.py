@@ -21,7 +21,7 @@ class Run:
     Fields mirror `GET /v1/tune/runs/{id}`; call `refresh()` to update them.
     """
 
-    def __init__(self, api: "TuneAPI", data: dict[str, Any]):
+    def __init__(self, api: "TuneAPI", data: dict[str, Any]) -> None:
         self._api = api
         self._connection: Any = None
         self.data = data
@@ -108,9 +108,9 @@ class Run:
 
 
 class TuneAPI:
-    """The /v1/tune HTTP API. `feyn.tune.ServiceClient` and the MCP server sit on top."""
+    """The /v1/tune HTTP API. `feyn.tune.ServiceClient` and the CLI sit on top."""
 
-    def __init__(self, http: HTTPClient):
+    def __init__(self, http: HTTPClient) -> None:
         self._http = http
 
     def list_models(self) -> list[dict[str, Any]]:

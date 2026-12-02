@@ -1,5 +1,6 @@
 import json
 import struct
+from typing import Any
 
 import httpx
 import pytest
@@ -35,12 +36,12 @@ def _sample_output(tokens: list[int]) -> bytes:
 class FakeBox:
     """The Tinker endpoints of a training server, enough for one SFT step and a sample."""
 
-    def __init__(self):
-        self.calls: list[tuple[str, object]] = []
+    def __init__(self) -> None:
+        self.calls: list[tuple[str, Any]] = []
         self.futures: dict[str, object] = {}
         self.timeouts_left = 1
 
-    def _future(self, value: object) -> dict:
+    def _future(self, value: object) -> dict[str, str]:
         request_id = str(len(self.futures) + 1)
         self.futures[request_id] = value
         return {"request_id": request_id, "future_id": request_id, "status": "pending"}
@@ -50,7 +51,7 @@ class FakeBox:
         assert request.headers["authorization"] == "Bearer fn_test"
         if path == "forward_backward":
             assert request.headers["content-type"] == _proto.CONTENT_TYPE
-            body: object = request.content
+            body: Any = request.content
         else:
             body = json.loads(request.content)
         self.calls.append((path, body))
@@ -83,11 +84,11 @@ class FakeBox:
 
 
 @pytest.fixture
-def box(monkeypatch):
+def box(monkeypatch: pytest.MonkeyPatch) -> "FakeBox":
     fake = FakeBox()
     original = httpx.Client.__init__
 
-    def init(self, *args, **kwargs):
+    def init(self: httpx.Client, *args: Any, **kwargs: Any) -> None:
         original(self, *args, transport=httpx.MockTransport(fake), **kwargs)
 
     monkeypatch.setattr(httpx.Client, "__init__", init)
@@ -102,7 +103,7 @@ def datum(tokens: list[int]) -> Datum:
     )
 
 
-def test_sft_step_and_sample(box):
+def test_sft_step_and_sample(box: FakeBox) -> None:
     conn = TinkerConnection("https://api.example/v1/tune/runs/run_1", "fn_test")
     tc = conn.create_lora_training_client("Qwen/Qwen3.5-9B", rank=32)
     fwd = tc.forward_backward([datum([1, 2, 3]), datum([4, 5])])
@@ -127,7 +128,7 @@ def test_sft_step_and_sample(box):
     assert calls["asample"]["prompt"] == {"chunks": [{"type": "encoded_text", "tokens": [1]}]}
 
 
-def test_failed_future_raises(box):
+def test_failed_future_raises(box: FakeBox) -> None:
     conn = TinkerConnection("https://api.example/v1/tune/runs/run_1", "fn_test")
     box.timeouts_left = 0
     box.futures["9"] = "fail"

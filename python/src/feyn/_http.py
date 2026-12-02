@@ -11,7 +11,7 @@ DEFAULT_BASE_URL = "https://api.feyn.ai"
 class FeynError(Exception):
     """An API error. `code` is stable; `hint` says what to do about it."""
 
-    def __init__(self, status: int, message: str, code: str | None = None, hint: str | None = None):
+    def __init__(self, status: int, message: str, code: str | None = None, hint: str | None = None) -> None:
         super().__init__(f"{message} ({hint})" if hint else message)
         self.status = status
         self.message = message
@@ -31,7 +31,7 @@ def resolve_base_url(base_url: str | None) -> str:
 
 
 class HTTPClient:
-    def __init__(self, api_key: str | None = None, base_url: str | None = None, timeout: float = 60):
+    def __init__(self, api_key: str | None = None, base_url: str | None = None, timeout: float = 60) -> None:
         self.api_key = resolve_api_key(api_key)
         self.base_url = resolve_base_url(base_url)
         self._http = httpx.Client(

@@ -23,13 +23,16 @@ import struct
 import sys
 from array import array
 from collections.abc import Iterator
+from typing import Any
 
 from feyn.tune.types import (
     Datum,
     ForwardBackwardOutput,
     SampledSequence,
     SampleResponse,
+    StopReason,
     TensorData,
+    TensorDtype,
 )
 
 CONTENT_TYPE = "application/x-protobuf"
@@ -37,19 +40,19 @@ CONTENT_TYPE = "application/x-protobuf"
 DTYPE_FLOAT32, DTYPE_INT64, DTYPE_INT32, DTYPE_BFLOAT16 = 1, 2, 3, 4
 _DTYPE_CODE = {"float32": "f", "int64": "q"}
 _PROTO_DTYPE = {"float32": DTYPE_FLOAT32, "int64": DTYPE_INT64}
-_STOP_REASONS = {0: "stop", 1: "length"}
+_STOP_REASONS: dict[int, StopReason] = {0: "stop", 1: "length"}
 
 VARINT, I64, LEN, I32 = 0, 1, 2, 5
 
 
-def _array_bytes(code: str, values: list) -> bytes:
+def _array_bytes(code: str, values: list[int] | list[float]) -> bytes:
     packed = array(code, values)
     if sys.byteorder != "little":
         packed.byteswap()
     return packed.tobytes()
 
 
-def _array_from(code: str, data: bytes) -> list:
+def _array_from(code: str, data: bytes) -> list[Any]:
     values = array(code)
     values.frombytes(data)
     if sys.byteorder != "little":
@@ -157,12 +160,26 @@ def _fields(buf: bytes) -> Iterator[tuple[int, int, int | bytes]]:
         yield number, wire, value
 
 
+def _as_int(value: int | bytes) -> int:
+    if isinstance(value, bytes):
+        raise TypeError("expected a varint protobuf field")
+    return value
+
+
+def _as_bytes(value: int | bytes) -> bytes:
+    if isinstance(value, int):
+        raise TypeError("expected a length-delimited protobuf field")
+    return value
+
+
 def _int64s(wire: int, value: int | bytes) -> list[int]:
     if wire == VARINT:
-        return [_signed(value)]
-    out, pos = [], 0
-    while pos < len(value):
-        item, pos = _read_varint(value, pos)
+        return [_signed(_as_int(value))]
+    packed = _as_bytes(value)
+    out: list[int] = []
+    pos = 0
+    while pos < len(packed):
+        item, pos = _read_varint(packed, pos)
         out.append(_signed(item))
     return out
 
@@ -179,23 +196,25 @@ def _map_entry(buf: bytes) -> tuple[str, int, int | bytes]:
     key, wire, value = "", VARINT, 0
     for number, w, v in _fields(buf):
         if number == 1:
-            key = v.decode()
+            key = _as_bytes(v).decode()
         elif number == 2:
             wire, value = w, v
     return key, wire, value
 
 
-def _batched(buf: bytes) -> tuple[list[list], str, list[int]]:
+def _batched(buf: bytes) -> tuple[list[list[float] | list[int]], TensorDtype, list[int]]:
     data, offsets, dtype, trailing = b"", b"", DTYPE_FLOAT32, []
     for number, wire, value in _fields(buf):
         if number == 1:
-            data = value
+            data = _as_bytes(value)
         elif number == 2:
-            offsets = value
+            offsets = _as_bytes(value)
         elif number == 3:
-            dtype = value
+            dtype = _as_int(value)
         elif number == 4:
             trailing += _int64s(wire, value)
+    flat: list[float] | list[int]
+    name: TensorDtype
     if dtype == DTYPE_FLOAT32:
         flat, size, name = _array_from("f", data), 4, "float32"
     elif dtype == DTYPE_INT64:
@@ -213,29 +232,31 @@ def _batched(buf: bytes) -> tuple[list[list], str, list[int]]:
 
 
 def decode_forward_backward_output(buf: bytes) -> ForwardBackwardOutput:
-    type_tag, metrics, records = "", {}, []
+    type_tag = ""
+    metrics: dict[str, float] = {}
+    records: list[bytes] = []
     for number, wire, value in _fields(buf):
         if number == 1:
-            type_tag = value.decode()
+            type_tag = _as_bytes(value).decode()
         elif number == 2:
-            records.append(value)
+            records.append(_as_bytes(value))
         elif number == 3:
-            key, w, v = _map_entry(value)
-            metrics[key] = _float(w, v) if v else 0.0
+            key, w, v = _map_entry(_as_bytes(value))
+            metrics[key] = _float(w, _as_bytes(v)) if v else 0.0
     outputs: list[dict[str, TensorData]] = []
     for record in records:
-        fields: dict[str, tuple[list[list], str, list[int]]] = {}
+        fields: dict[str, tuple[list[list[float] | list[int]], TensorDtype, list[int]]] = {}
         num_datums = 0
         for number, _, value in _fields(record):
             if number == 2:
-                key, _, tensor = _map_entry(value)
-                fields[key] = _batched(tensor)
+                key, _, tensor = _map_entry(_as_bytes(value))
+                fields[key] = _batched(_as_bytes(tensor))
             elif number == 3:
-                num_datums = value
+                num_datums = _as_int(value)
         if not num_datums and fields:
             num_datums = len(next(iter(fields.values()))[0])
         for i in range(num_datums):
-            datum = {}
+            datum: dict[str, TensorData] = {}
             for key, (per_datum, dtype, trailing) in fields.items():
                 values = per_datum[i]
                 inner = math.prod(trailing) if trailing else 1
@@ -245,20 +266,22 @@ def decode_forward_backward_output(buf: bytes) -> ForwardBackwardOutput:
 
 
 def decode_sample_response(buf: bytes) -> SampleResponse:
-    sequences, prompt_logprobs, cache_hits = [], None, 0
+    sequences: list[SampledSequence] = []
+    prompt_logprobs: list[float | None] | None = None
+    cache_hits = 0
     for number, _, value in _fields(buf):
         if number == 1:
             stop, tokens, logprobs = 0, [], None
-            for n, _, v in _fields(value):
+            for n, _, v in _fields(_as_bytes(value)):
                 if n == 1:
-                    stop = v
+                    stop = _as_int(v)
                 elif n == 2:
-                    tokens = _array_from("i", v)
+                    tokens = _array_from("i", _as_bytes(v))
                 elif n == 3:
-                    logprobs = _array_from("f", v)
+                    logprobs = _array_from("f", _as_bytes(v))
             sequences.append(SampledSequence(_STOP_REASONS.get(stop, "stop"), tokens, logprobs))
         elif number == 2 and value:
-            prompt_logprobs = [None if math.isnan(lp) else lp for lp in _array_from("f", value)]
+            prompt_logprobs = [None if math.isnan(lp) else lp for lp in _array_from("f", _as_bytes(value))]
         elif number == 4:
-            cache_hits = value
+            cache_hits = _as_int(value)
     return SampleResponse(sequences, prompt_logprobs, cache_hits)
