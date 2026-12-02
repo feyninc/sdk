@@ -1,5 +1,5 @@
-# Builds feyn-sdk from python/ and publishes it to PyPI. Called by release.yml before the
-# GitHub release is announced, so a failed upload stops the release.
+# Builds feyn-sdk from python/ and publishes it to PyPI. Called by release.yml after the
+# GitHub release is announced.
 name: Publish to PyPI
 
 on:
@@ -9,7 +9,8 @@ on:
         required: true
         type: string
 
-# Permissions come from the caller (release.yml grants publish jobs id-token and packages).
+permissions:
+  contents: read
 
 jobs:
   publish:
