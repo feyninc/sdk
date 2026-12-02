@@ -1,0 +1,48 @@
+# Copies a release's CLI archives and the install scripts to R2 (bucket `feyn`, prefix
+# `cli/`), which feyn.ai serves as /install.sh, /install.ps1 and /cli/<version>/<file>.
+# Called by release.yml after the GitHub release is announced.
+name: Publish to R2
+
+on:
+  workflow_call:
+    inputs:
+      plan:
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to copy, e.g. v0.1.0
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ inputs.tag || fromJson(inputs.plan).announcement_tag }}
+      PRERELEASE: ${{ inputs.plan && fromJson(inputs.plan).announcement_is_prerelease || false }}
+      GH_TOKEN: ${{ github.token }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.FEYN_R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.FEYN_R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      R2: s3://feyn/cli
+      R2_ENDPOINT: https://1261c5366509eb31fb1c5f5163b0bde6.r2.cloudflarestorage.com
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download release
+        run: |
+          mkdir dist
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -D dist -p 'feyn-cli-*.tar.gz*' -p 'feyn-cli-*.zip*'
+          ls -l dist
+      - name: Upload
+        run: |
+          aws s3 cp dist "$R2/$TAG/" --recursive --endpoint-url "$R2_ENDPOINT"
+          if [ "$PRERELEASE" != "true" ]; then
+            aws s3 cp dist "$R2/latest/" --recursive --endpoint-url "$R2_ENDPOINT" --cache-control "max-age=300"
+            aws s3 cp cli/install/install.sh "$R2/install.sh" --endpoint-url "$R2_ENDPOINT" --content-type "text/x-shellscript" --cache-control "max-age=300"
+            aws s3 cp cli/install/install.ps1 "$R2/install.ps1" --endpoint-url "$R2_ENDPOINT" --content-type "text/plain" --cache-control "max-age=300"
+          fi

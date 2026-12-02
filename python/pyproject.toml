@@ -1,0 +1,66 @@
+[project]
+name = "feyn-sdk"
+version = "0.1.0"
+description = "Python SDK for the Feyn platform: traces and scores (feyn.trace) and LoRA training (feyn.tune)"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+authors = [{ name = "Feyn", email = "hello@feyn.ai" }]
+keywords = ["observability", "tracing", "fine-tuning", "lora", "llm", "training", "tinker", "feyn"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Typing :: Typed",
+]
+dependencies = [
+    "httpx>=0.27,<1",
+]
+
+[project.optional-dependencies]
+recipes = ["tokenizers>=0.20,<1", "huggingface_hub>=0.30", "pyarrow>=17"]
+
+[project.urls]
+Homepage = "https://feyn.ai"
+Documentation = "https://docs.feyn.ai"
+Repository = "https://github.com/feyninc/sdk"
+Changelog = "https://github.com/feyninc/sdk/blob/main/CHANGELOG.md"
+
+[dependency-groups]
+dev = [
+    "pytest>=8,<9",
+    "pytest-xdist>=3.6,<4",
+    "ruff>=0.11,<1",
+    "ty>=0.0.1a20",
+]
+
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/feyn"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+
+[tool.ruff.lint]
+extend-select = ["ANN", "I", "UP"]
+ignore = ["ANN401"]
+
+[tool.ty.src]
+include = ["src", "tests"]
+
+[tool.ty.terminal]
+error-on-warning = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["-n", "auto"]
