@@ -22,13 +22,8 @@
 ---
 
 Connect to and use [Feyn](https://feyn.ai) from your code: send traces and scores from your
-app, and fine-tune open-weight models from your own training loop.
-
-| Language | Package | Status |
-|---|---|---|
-| Python | [`feyn-sdk`](https://github.com/feyninc/sdk/tree/main/python) | Available |
-| TypeScript | | Planned |
-| Rust | | Planned |
+app, and fine-tune open-weight models from your own training loop. Python is available today;
+TypeScript and Rust SDKs are coming.
 
 The `feyn` [CLI](#cli) and the [hosted MCP server](#agents) cover the same platform from a
 terminal or an agent.
