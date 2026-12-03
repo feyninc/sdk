@@ -1,7 +1,7 @@
-"""The protobuf wire format the Tinker protocol uses for forward/backward and sampling.
+"""The protobuf wire format the Tune API uses for forward/backward and sampling.
 
-Hand-written for the few messages involved (field numbers from Tinker's
-`tinker_public.proto`), so feyn.tune needs no protobuf runtime:
+Hand-written for the few messages involved (field numbers from the
+server's schema), so feyn.tune needs no protobuf runtime:
 
     ForwardBackwardRequest {1 model_id, 2 seq_id, 3 data: Datum[], 4 loss_fn,
                             5 loss_fn_config: map<string,double>, 6 forward_only,

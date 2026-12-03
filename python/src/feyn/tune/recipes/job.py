@@ -63,7 +63,7 @@ def main() -> None:
         else:
             raise ValueError(f"unknown recipe {recipe!r}")
         config = SFTConfig(**{k: spec[k] for k in SFT_FIELDS if spec.get(k) is not None})
-        connection = Connection(os.environ.get("FEYN_TRAINING_URL") or os.environ["FEYN_TINKER_URL"])
+        connection = Connection(os.environ["FEYN_TRAINING_URL"])
         training_client = connection.create_lora_training_client(base_model, rank)
         write_state(status="running")
         result = train_sft(training_client, base_model, train, held, config, log)

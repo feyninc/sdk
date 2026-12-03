@@ -43,7 +43,7 @@ GPU: the Python clients run against `httpx.MockTransport`, and the CLI against `
 
 - **Keep the core small.** `feyn`, `feyn.trace` and `feyn.tune` depend only on `httpx`. Anything heavier
   goes behind the `[recipes]` extra.
-- **Match Tinker's API.** Client method names, arguments and return types follow Tinker's.
+- **Keep the Tune API stable.** Don't rename client methods, arguments or return types.
 - **Keep the CLI in step.** A `/v1/tune` route the CLI should expose gets a command in
   `cli/src/lib.rs`, with the API response as its `--json` output.
 - **Type everything.** `ty check` and ruff's `ANN` rules pass without ignores.

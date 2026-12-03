@@ -11,12 +11,12 @@ def _print_progress(run: Run) -> None:
 
 
 class ServiceClient:
-    """Tinker-style entry point backed by Feyn runs.
+    """Entry point backed by Feyn runs.
 
     Each base model you train or sample gets its own run. The
-    `TrainingClient` and `SamplingClient` returned here have Tinker's methods
+    `TrainingClient` and `SamplingClient` returned here expose the Tune API methods
     (`forward_backward`, `optim_step`, `sample`, `save_weights_for_sampler`, ...), each
-    returning a future, and speak the Tinker protocol to the run.
+    returning a future.
 
         svc = feyn.tune.ServiceClient()
         tc = svc.create_lora_training_client("Qwen/Qwen3.5-9B", rank=32)

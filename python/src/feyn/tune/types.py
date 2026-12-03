@@ -1,4 +1,4 @@
-"""Tinker-compatible data types: what goes into and comes out of a training server."""
+"""Data types: what goes into and comes out of a training server."""
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field

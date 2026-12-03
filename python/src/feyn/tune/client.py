@@ -1,6 +1,6 @@
 """Clients for a run's training server: sessions, futures, training and sampling.
 
-The server speaks the Tinker-compatible HTTP API (`/api/v1/...`). Every call is submitted at once and
+The server speaks the Tune HTTP API (`/api/v1/...`). Every call is submitted at once and
 returns an `APIFuture`; `.result()` long-polls `retrieve_future`. Calls on one
 `TrainingClient` carry increasing `seq_id`s, so the server applies them in submission order:
 
@@ -251,7 +251,7 @@ def _sample_output(value: Any) -> SampleResponse:
 
 
 class TrainingClient:
-    """A LoRA adapter being trained on the server (Tinker's `TrainingClient`)."""
+    """A LoRA adapter being trained on the server."""
 
     def __init__(self, conn: Connection, model_id: str, base_model: str, rank: int) -> None:
         self.connection = conn
@@ -356,7 +356,7 @@ class TrainingClient:
 
 
 class SamplingClient:
-    """Generates from the base model or a saved adapter (Tinker's `SamplingClient`)."""
+    """Generates from the base model or a saved adapter."""
 
     def __init__(self, conn: Connection, sampling_session_id: str) -> None:
         self.connection = conn
@@ -400,6 +400,3 @@ class _Mapped(APIFuture[T]):
 
     def done(self) -> bool:
         return self._inner.done()
-
-
-TinkerConnection = Connection  # feyn-sdk 0.1.0 name

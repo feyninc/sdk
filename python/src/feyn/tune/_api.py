@@ -16,7 +16,7 @@ TERMINAL = ("stopped", "failed")
 
 
 class Run:
-    """A training run: one LoRA adapter on one base model, served through the Tinker API.
+    """A training run: one LoRA adapter on one base model, served through the Tune API.
 
     Fields mirror `GET /v1/tune/runs/{id}`; call `refresh()` to update them.
     """
@@ -34,9 +34,9 @@ class Run:
 
     @property
     def training_url(self) -> str:
-        """The run's training-server URL (Tinker-compatible API)."""
+        """The run's training-server URL."""
         data = self.__dict__["data"]
-        return data.get("training_url") or data["tinker_base_url"]
+        return data["training_url"]
 
     def __repr__(self) -> str:
         return f"Run(id={self.id!r}, status={self.status!r}, stage={self.data.get('stage')!r})"
@@ -51,7 +51,7 @@ class Run:
         poll: float = 10,
         on_progress: Callable[["Run"], None] | None = None,
     ) -> "Run":
-        """Block until the run serves the Tinker API."""
+        """Block until the run serves the Tune API."""
         deadline = time.monotonic() + timeout
         last_stage = None
         while True:

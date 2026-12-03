@@ -1,8 +1,8 @@
-"""feyn.tune: Tinker-style LoRA training on Feyn-managed GPUs.
+"""feyn.tune: LoRA training on Feyn-managed GPUs.
 
 - `ServiceClient` gives you `TrainingClient`/`SamplingClient` objects backed by a run.
 - `TuneAPI` is the raw /v1/tune API (models, estimates, runs, managed jobs, metrics).
-- `feyn.tune.types` holds the Tinker data types (`Datum`, `ModelInput`, `AdamParams`, ...).
+- `feyn.tune.types` holds the data types (`Datum`, `ModelInput`, `AdamParams`, ...).
 - `feyn.tune.recipes` holds renderers and ready-made training loops (needs `feyn-sdk[recipes]`).
 """
 

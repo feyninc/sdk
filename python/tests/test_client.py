@@ -34,7 +34,7 @@ def _sample_output(tokens: list[int]) -> bytes:
 
 
 class FakeBox:
-    """The Tinker endpoints of a training server, enough for one SFT step and a sample."""
+    """The endpoints of a training server, enough for one SFT step and a sample."""
 
     def __init__(self) -> None:
         self.calls: list[tuple[str, Any]] = []
