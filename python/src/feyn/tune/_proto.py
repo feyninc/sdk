@@ -7,7 +7,7 @@ server's schema), so feyn.tune needs no protobuf runtime:
                             5 loss_fn_config: map<string,double>, 6 forward_only,
                             7 loss_fn_config_v2: map<string,{1 number | 2 text}>}
     Datum {1 model_input: Chunk[], 2 loss_fn_inputs: map<string,Tensor>}
-    Chunk {1 encoded_text: {1 tokens: int32 LE bytes}}
+    Chunk {1 encoded_text: {1 tokens: int32 LE bytes} | 2 image: {1 data, 2 format, 3 expected_tokens}}
     Tensor {1 dense: bytes, 3 dtype, 4 shape: int64[]}
     ForwardBackwardOutput {1 loss_fn_output_type, 2 loss_fn_outputs: ArrayRecord[],
                            3 metrics: map<string,double>}
@@ -27,7 +27,9 @@ from typing import Any
 
 from feyn.tune.types import (
     Datum,
+    EncodedTextChunk,
     ForwardBackwardOutput,
+    ImageChunk,
     SampledSequence,
     SampleResponse,
     StopReason,
@@ -100,11 +102,17 @@ def _tensor(td: TensorData) -> bytes:
     return out
 
 
+def _chunk(chunk: EncodedTextChunk | ImageChunk) -> bytes:
+    if isinstance(chunk, ImageChunk):
+        image = _len_field(1, chunk.data) + _str_field(2, chunk.format)
+        if chunk.expected_tokens is not None:
+            image += _tag(3, VARINT) + _varint(chunk.expected_tokens)
+        return _len_field(2, image)
+    return _len_field(1, _len_field(1, _array_bytes("i", chunk.tokens)))
+
+
 def _datum(datum: Datum) -> bytes:
-    out = b"".join(
-        _len_field(1, _len_field(1, _len_field(1, _array_bytes("i", chunk.tokens))))
-        for chunk in datum.model_input.chunks
-    )
+    out = b"".join(_len_field(1, _chunk(chunk)) for chunk in datum.model_input.chunks)
     for name, td in datum.loss_fn_inputs.items():
         out += _len_field(2, _str_field(1, name) + _len_field(2, _tensor(td)))
     return out

@@ -1,5 +1,6 @@
 """Data types: what goes into and comes out of a training server."""
 
+import base64
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any, Literal
@@ -21,10 +22,40 @@ class EncodedTextChunk:
 
 
 @dataclass
+class ImageChunk:
+    """An image in the prompt. `expected_tokens` is how many tokens the model's image
+    processor turns it into; the renderers set it."""
+
+    data: bytes
+    format: Literal["png", "jpeg"]
+    expected_tokens: int | None = None
+    type: Literal["image"] = "image"
+
+    @property
+    def length(self) -> int:
+        if self.expected_tokens is None:
+            raise ValueError("ImageChunk expected_tokens needs to be set in order to compute the length")
+        return self.expected_tokens
+
+    def to_json(self) -> dict[str, Any]:
+        out: dict[str, Any] = {
+            "type": self.type,
+            "data": base64.b64encode(self.data).decode(),
+            "format": self.format,
+        }
+        if self.expected_tokens is not None:
+            out["expected_tokens"] = self.expected_tokens
+        return out
+
+
+ModelInputChunk = EncodedTextChunk | ImageChunk
+
+
+@dataclass
 class ModelInput:
     """A token sequence, held as chunks so renderers can keep message boundaries."""
 
-    chunks: list[EncodedTextChunk] = field(default_factory=list)
+    chunks: list[ModelInputChunk] = field(default_factory=list)
 
     @classmethod
     def from_ints(cls, tokens: list[int]) -> "ModelInput":
@@ -35,13 +66,17 @@ class ModelInput:
         return cls()
 
     def to_ints(self) -> list[int]:
-        return [token for chunk in self.chunks for token in chunk.tokens]
+        text = [chunk for chunk in self.chunks if isinstance(chunk, EncodedTextChunk)]
+        if len(text) != len(self.chunks):
+            kinds = [type(chunk).__name__ for chunk in self.chunks]
+            raise ValueError(f"to_ints only supported for ModelInput with EncodedTextChunks, got {kinds}")
+        return [token for chunk in text for token in chunk.tokens]
 
     @property
     def length(self) -> int:
         return sum(chunk.length for chunk in self.chunks)
 
-    def append(self, chunk: EncodedTextChunk) -> "ModelInput":
+    def append(self, chunk: ModelInputChunk) -> "ModelInput":
         return ModelInput([*self.chunks, chunk])
 
     def append_int(self, token: int) -> "ModelInput":

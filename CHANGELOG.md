@@ -4,6 +4,13 @@ All notable changes to `feyn-sdk` are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [semantic versioning](https://semver.org/).
 
+## 0.3.0
+
+- Image inputs for Tune on Qwen3.8-27B and Qwen3.6-35B-A3B: `feyn.tune.ImageChunk` in
+  `ModelInput`, image content parts in the Qwen3.5 renderer (`ImageProcessor`), and SFT
+  examples that keep images with zero loss weight.
+- `feyn.tune.recipes` needs Pillow for images; it comes with the `recipes` extra.
+
 ## 0.2.0
 
 - Breaking: the 0.1.0 names are gone. Use `feyn.tune.Connection`, `Run.training_url` and the
