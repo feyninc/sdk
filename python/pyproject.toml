@@ -24,7 +24,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-recipes = ["tokenizers>=0.20,<1", "huggingface_hub>=0.30", "pyarrow>=17"]
+recipes = ["tokenizers>=0.20,<1", "huggingface_hub>=0.30", "pyarrow>=17", "pillow>=10"]
 
 [project.urls]
 Homepage = "https://feyn.ai"
