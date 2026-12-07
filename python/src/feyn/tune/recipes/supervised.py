@@ -45,7 +45,10 @@ def datum_from_model_input_weights(
     elif reduction != "none":
         raise ValueError(f"unknown reduction {reduction!r}")
     if any(isinstance(chunk, ImageChunk) for chunk in chunks):
-        inputs = ModelInput([*chunks[:-1], EncodedTextChunk(chunks[-1].tokens[:-1])])
+        last = chunks[-1]
+        if not isinstance(last, EncodedTextChunk):
+            raise ValueError("a training example with images must end with text")
+        inputs = ModelInput([*chunks[:-1], EncodedTextChunk(last.tokens[:-1])])
     else:
         inputs = ModelInput.from_ints(tokens[:-1])
     return Datum(

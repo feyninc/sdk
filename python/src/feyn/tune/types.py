@@ -66,10 +66,11 @@ class ModelInput:
         return cls()
 
     def to_ints(self) -> list[int]:
-        if not all(isinstance(chunk, EncodedTextChunk) for chunk in self.chunks):
+        text = [chunk for chunk in self.chunks if isinstance(chunk, EncodedTextChunk)]
+        if len(text) != len(self.chunks):
             kinds = [type(chunk).__name__ for chunk in self.chunks]
             raise ValueError(f"to_ints only supported for ModelInput with EncodedTextChunks, got {kinds}")
-        return [token for chunk in self.chunks for token in chunk.tokens]
+        return [token for chunk in text for token in chunk.tokens]
 
     @property
     def length(self) -> int:

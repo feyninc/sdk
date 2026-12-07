@@ -9,16 +9,19 @@ from PIL import Image
 from feyn.tune import EncodedTextChunk, ImageChunk, ModelInput
 from feyn.tune._proto import _chunk
 from feyn.tune.recipes import ImageProcessor, conversation_to_datum
-from feyn.tune.recipes.renderers import Qwen3_5Renderer
+from feyn.tune.recipes.renderers import Qwen3_5Renderer, Tokenizer
 from feyn.tune.recipes.supervised import datum_from_model_input_weights
 
 QWEN = ImageProcessor(patch_size=16, merge_size=2, min_pixels=65536, max_pixels=16777216)
 
 
-class CharTokenizer:
+class CharTokenizer(Tokenizer):
     """One token per character, so rendered text is easy to read back."""
 
-    def encode(self, text: str) -> list[int]:
+    def __init__(self) -> None:
+        super().__init__(None)
+
+    def encode(self, text: str, add_special_tokens: bool = False) -> list[int]:
         return [ord(c) for c in text]
 
     def decode(self, tokens: list[int], skip_special_tokens: bool = False) -> str:
@@ -26,7 +29,7 @@ class CharTokenizer:
 
 
 class SpecialTokenizer(CharTokenizer):
-    def encode(self, text: str) -> list[int]:
+    def encode(self, text: str, add_special_tokens: bool = False) -> list[int]:
         specials = {"<|im_end|>": [1], "</think>": [2]}
         return specials.get(text) or super().encode(text)
 
@@ -79,11 +82,14 @@ def test_renderer_wraps_images_in_vision_tokens() -> None:
     datum = conversation_to_datum(messages, renderer)
     chunks = datum.model_input.chunks
     (index,) = [i for i, chunk in enumerate(chunks) if isinstance(chunk, ImageChunk)]
-    assert chunks[index].expected_tokens == 64 and chunks[index].format == "jpeg"
-    assert CharTokenizer().decode(chunks[index - 1].tokens).endswith("<|vision_start|>")
-    assert CharTokenizer().decode(chunks[index + 1].tokens).startswith("<|vision_end|>color?")
+    image, before, after = chunks[index], chunks[index - 1], chunks[index + 1]
+    assert isinstance(image, ImageChunk)
+    assert isinstance(before, EncodedTextChunk) and isinstance(after, EncodedTextChunk)
+    assert image.expected_tokens == 64 and image.format == "jpeg"
+    assert CharTokenizer().decode(before.tokens).endswith("<|vision_start|>")
+    assert CharTokenizer().decode(after.tokens).startswith("<|vision_end|>color?")
     trained = [
-        t
+        int(t)
         for t, w in zip(datum.loss_fn_inputs["target_tokens"].data, datum.loss_fn_inputs["weights"].data)
         if w
     ]
