@@ -1,5 +1,7 @@
 import base64
 import io
+import urllib.parse
+from pathlib import Path
 
 import pytest
 from PIL import Image
@@ -92,3 +94,25 @@ def test_renderer_without_image_processor_rejects_images() -> None:
     renderer = Qwen3_5Renderer(SpecialTokenizer())
     with pytest.raises(ValueError, match="image_processor"):
         renderer.build_generation_prompt([{"role": "user", "content": [{"type": "image", "image": "x"}]}])
+
+
+def test_image_chunk_reads_file_and_data_uris(tmp_path: Path) -> None:
+    path = tmp_path / "a photo.png"
+    path.write_bytes(_png(256, 256))
+    sources = [
+        str(path),
+        path.as_uri(),
+        "data:image/png;base64," + base64.b64encode(_png(256, 256)).decode(),
+        "data:image/png," + urllib.parse.quote(_png(256, 256)),
+    ]
+    for source in sources:
+        assert QWEN.image_chunk(source).expected_tokens == 64
+
+
+def test_image_chunk_applies_exif_orientation() -> None:
+    exif = Image.Exif()
+    exif[0x0112] = 6  # rotated 90 degrees clockwise
+    buffer = io.BytesIO()
+    Image.new("RGB", (512, 256), "red").save(buffer, format="JPEG", exif=exif)
+    chunk = QWEN.image_chunk(Image.open(io.BytesIO(buffer.getvalue())))
+    assert Image.open(io.BytesIO(chunk.data)).size == (256, 512)

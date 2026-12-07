@@ -6,7 +6,6 @@ a list of `{"type": "text", "text"}` / `{"type": "thinking", "thinking"}` parts,
 message may carry a `thinking` string or `tool_calls`.
 """
 
-import base64
 import io
 import json
 import math
@@ -77,18 +76,17 @@ class ImageProcessor:
 
     def image_chunk(self, image: Any) -> ImageChunk:
         """A PIL image, `data:` URI, http(s) URL or file path as a JPEG chunk."""
-        from PIL import Image  # optional: only image conversations need Pillow
+        from PIL import Image, ImageOps  # optional: only image conversations need Pillow
 
         if isinstance(image, str):
-            if image.startswith("data:"):
-                raw = base64.b64decode(image.split(",", 1)[1])
-            elif image.startswith(("http://", "https://")):
+            if image.startswith(("data:", "http://", "https://", "file://")):
                 with urllib.request.urlopen(image, timeout=30) as response:
                     raw = response.read()
             else:
-                with open(image.removeprefix("file://"), "rb") as f:
+                with open(image, "rb") as f:
                     raw = f.read()
             image = Image.open(io.BytesIO(raw))
+        image = ImageOps.exif_transpose(image)
         buffer = io.BytesIO()
         image.convert("RGB").save(buffer, format="JPEG")
         return ImageChunk(buffer.getvalue(), "jpeg", self.num_tokens(*image.size))
