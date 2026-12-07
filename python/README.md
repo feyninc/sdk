@@ -142,7 +142,10 @@ from feyn.tune.recipes import conversation_to_datum, get_image_processor, get_re
 model = "Qwen/Qwen3.8-27B"
 renderer = get_renderer("qwen3_5", get_tokenizer(model), get_image_processor(model))
 messages = [
-    {"role": "user", "content": [{"type": "image", "image": "photo.png"}, {"type": "text", "text": "What color is this?"}]},
+    {
+        "role": "user",
+        "content": [{"type": "image", "image": "photo.png"}, {"type": "text", "text": "What color is this?"}],
+    },
     {"role": "assistant", "content": "Red."},
 ]
 datum = conversation_to_datum(messages, renderer)
