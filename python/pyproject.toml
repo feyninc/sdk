@@ -1,6 +1,6 @@
 [project]
 name = "feyn-sdk"
-version = "0.2.0"
+version = "0.3.0"
 description = "Python SDK for the Feyn platform: traces and scores (feyn.trace) and LoRA training (feyn.tune)"
 readme = "README.md"
 license = "Apache-2.0"
