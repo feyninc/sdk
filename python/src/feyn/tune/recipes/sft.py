@@ -7,6 +7,7 @@ from feyn._http import FeynError
 from feyn.tune.recipes.renderers import (
     RENDERERS,
     TrainOnWhat,
+    get_image_processor,
     get_renderer,
     get_tokenizer,
     recommended_renderer_name,
@@ -66,6 +67,15 @@ def _has_reasoning(rows: list[dict[str, Any]]) -> bool:
     )
 
 
+def _has_images(rows: list[dict[str, Any]]) -> bool:
+    return any(
+        isinstance(message.get("content"), list)
+        and any(part.get("type") == "image" for part in message["content"])
+        for row in rows
+        for message in row["messages"]
+    )
+
+
 def pick_renderer(base_model: str, rows: list[dict[str, Any]]) -> str:
     """The model's recommended renderer, or its thinking-disabled variant when no
     assistant turn has reasoning. Training answers without reasoning under a thinking
@@ -117,7 +127,8 @@ def train_sft(
     if config.train_on not in TRAIN_ON:
         raise ValueError(f"train_on must be one of {sorted(TRAIN_ON)}")
     renderer_name = config.renderer or pick_renderer(base_model, train_rows)
-    renderer = get_renderer(renderer_name, get_tokenizer(base_model))
+    image_processor = get_image_processor(base_model) if _has_images(train_rows + heldout_rows) else None
+    renderer = get_renderer(renderer_name, get_tokenizer(base_model), image_processor)
     try:
         lr = config.learning_rate or get_lr(base_model)
     except ValueError:

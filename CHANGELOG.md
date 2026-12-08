@@ -4,6 +4,13 @@ All notable changes to `feyn-sdk` are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [semantic versioning](https://semver.org/).
 
+## 0.3.1
+
+- `load_conversations` and `normalize_conversation` keep image parts (`{"type": "image"}` and
+  OpenAI-style `image_url`) instead of dropping them. Relative image paths in a local JSONL
+  file resolve against the file's directory.
+- `train_sft` renders image conversations with the model's image processor.
+
 ## 0.3.0
 
 - Image inputs for Tune on Qwen3.8-27B and Qwen3.6-35B-A3B: `feyn.tune.ImageChunk` in

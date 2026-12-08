@@ -151,6 +151,10 @@ datum = conversation_to_datum(messages, renderer)
 `image` takes a PIL image, a file path, an `http(s)` URL or a `data:` URI. Each image becomes an
 `ImageChunk` with `expected_tokens` set; image tokens bill as input tokens and get no loss weight.
 
+`load_conversations` keeps image parts from JSONL rows (OpenAI-style `image_url` parts too), and
+`train_sft` renders them with the model's image processor, so the SFT recipe above works on image
+datasets unchanged. Relative image paths resolve against the JSONL file's directory.
+
 ### Checkpoints
 
 Save training state (adapter + optimizer) to resume later, or save sampler weights for inference.

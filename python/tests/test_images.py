@@ -1,5 +1,6 @@
 import base64
 import io
+import json
 import urllib.parse
 from pathlib import Path
 
@@ -8,7 +9,7 @@ from PIL import Image
 
 from feyn.tune import EncodedTextChunk, ImageChunk, ModelInput
 from feyn.tune._proto import _chunk
-from feyn.tune.recipes import ImageProcessor, conversation_to_datum
+from feyn.tune.recipes import ImageProcessor, conversation_to_datum, load_conversations
 from feyn.tune.recipes.renderers import Qwen3_5Renderer, Tokenizer
 from feyn.tune.recipes.supervised import datum_from_model_input_weights
 
@@ -122,3 +123,45 @@ def test_image_chunk_applies_exif_orientation() -> None:
     Image.new("RGB", (512, 256), "red").save(buffer, format="JPEG", exif=exif)
     chunk = QWEN.image_chunk(Image.open(io.BytesIO(buffer.getvalue())))
     assert Image.open(io.BytesIO(chunk.data)).size == (256, 512)
+
+
+def test_load_conversations_keeps_image_parts(tmp_path: Path) -> None:
+    (tmp_path / "images").mkdir()
+    (tmp_path / "images" / "red.png").write_bytes(_png(32, 32))
+    rows = [
+        [
+            {
+                "role": "user",
+                "content": [
+                    {"type": "image", "image": "images/red.png"},
+                    {"type": "image_url", "image_url": {"url": "https://example.com/a.jpg"}},
+                    {"type": "text", "text": "What color?"},
+                ],
+            },
+            {"role": "assistant", "content": [{"type": "text", "text": "Red."}]},
+        ],
+        [
+            {"role": "user", "content": [{"type": "image", "image": ""}]},
+            {"role": "assistant", "content": "x"},
+        ],
+    ]
+    path = tmp_path / "rows.jsonl"
+    path.write_text("\n".join(json.dumps({"messages": messages}) for messages in rows))
+    loaded, skipped = load_conversations(str(path))
+    assert skipped == 1
+    assert loaded[0]["messages"] == [
+        {
+            "role": "user",
+            "content": [
+                {"type": "image", "image": str(tmp_path / "images" / "red.png")},
+                {"type": "image", "image": "https://example.com/a.jpg"},
+                {"type": "text", "text": "What color?"},
+            ],
+        },
+        {"role": "assistant", "content": "Red."},
+    ]
+    renderer = Qwen3_5Renderer(SpecialTokenizer(), QWEN)
+    user = loaded[0]["messages"][0]
+    user["content"] = [user["content"][0], user["content"][2]]
+    chunks = conversation_to_datum(loaded[0]["messages"], renderer).model_input.chunks
+    assert [chunk.expected_tokens for chunk in chunks if isinstance(chunk, ImageChunk)] == [64]
